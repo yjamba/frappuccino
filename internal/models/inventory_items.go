@@ -5,7 +5,7 @@ import "time"
 type InventoryItem struct {
 	ID          int       `json:"id"`
 	Name        string    `json:"name"`
-	Quantity    int       `json:"quantity"`
+	Quantity    float64   `json:"quantity"`
 	Unit        string    `json:"unit"`
 	Price       float64   `json:"price"`
 	CreatedAt   time.Time `json:"created_at"`
@@ -13,4 +13,3 @@ type InventoryItem struct {
 	Description string    `json:"description,omitempty"`
 	Tags        []string  `json:"tags,omitempty"`
 }
-

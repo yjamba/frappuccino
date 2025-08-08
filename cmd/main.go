@@ -9,7 +9,8 @@ import (
 	"frappuccino/internal/service"
 	"frappuccino/pkg/logger"
 	"net/http"
-	"github.com/lib/pq"
+
+	_ "github.com/lib/pq"
 )
 
 func main() {
@@ -43,8 +44,14 @@ func main() {
 	mux := http.NewServeMux()
 	//
 	mux.HandleFunc("POST /inventory", inventoryHandler.CreateInventoryItem)
-	mux.HandleFunc("GET /invetory", inventoryHandler.GetInventoryItems)
+	mux.HandleFunc("GET /inventory", inventoryHandler.GetInventoryItems)
 	mux.HandleFunc("GET /inventory/{id}", inventoryHandler.GetInventoryItem)
 	mux.HandleFunc("PUT /inventory/{id}", inventoryHandler.UpdateInventoryItem)
 	mux.HandleFunc("DELETE /inventory/{id}", inventoryHandler.DeleteInventoryItem)
+
+	serverAddr := fmt.Sprintf(":%d", *port)
+	fmt.Printf("Server running on %s\n", serverAddr)
+	if err := http.ListenAndServe(serverAddr, mux); err != nil {
+		logger.Error(fmt.Sprintf("Server error: %v", err))
+	}
 }
