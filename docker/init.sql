@@ -7,6 +7,39 @@ CREATE TYPE staff_role AS ENUM ('trainee', 'waiter', 'barista', 'supervisor');  
 
 -- Core Tables
 
+-- Inventory table
+CREATE TABLE inventory (
+    ingredient_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    quantity DECIMAL(10,2) NOT NULL DEFAULT 0,
+    unit unit_type NOT NULL,
+    minimum_stock DECIMAL(10,2) DEFAULT 10,
+    cost_per_unit DECIMAL(8,2) DEFAULT 0,
+    last_updated TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Menu items table
+CREATE TABLE menu_items (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    price DECIMAL(8,2) NOT NULL,
+    category menu_category NOT NULL,
+    is_available BOOLEAN DEFAULT true,
+    customization_options JSONB DEFAULT '{}',
+    allergens TEXT[],
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Menu item ingredients table
+CREATE TABLE menu_item_ingredients (
+    id SERIAL PRIMARY KEY,
+    menu_item_id INTEGER NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
+    ingredient_id INTEGER NOT NULL REFERENCES inventory(ingredient_id) ON DELETE CASCADE,
+    quantity_needed DECIMAL(8,2) NOT NULL, UNIQUE(menu_item_id, ingredient_id)
+);
+
 -- Orders table
 CREATE TABLE orders (
     id SERIAL PRIMARY KEY,
@@ -29,18 +62,38 @@ CREATE TABLE order_items (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- Menu items table
-CREATE TABLE menu_items (
+-- Order status history table
+CREATE TABLE order_status_history (
     id SERIAL PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    description TEXT,
-    price DECIMAL(8,2) NOT NULL,
-    category menu_category NOT NULL,
-    is_available BOOLEAN DEFAULT true,
-    customization_options JSONB DEFAULT '{}',
-    allergens TEXT[],
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    status order_status NOT NULL,
+    changed_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP, 
+    notes TEXT
 );
+
+-- Price history table
+CREATE TABLE price_history (
+    id SERIAL PRIMARY KEY,
+    menu_item_id INTEGER NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
+    price DECIMAL(8,2) NOT NULL,
+    effective_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Inventory transactions
+CREATE TABLE inventory_transactions (
+    id SERIAL PRIMARY KEY,
+    ingredient_id INTEGER NOT NULL REFERENCES inventory(ingredient_id) ON DELETE CASCADE,
+    transaction_type transaction_type NOT NULL,
+    quantity DECIMAL(10,2) NOT NULL,
+    reference_id INTEGER, -- Can reference order_id or other tables
+    reference_type VARCHAR(50), -- 'order', 'purchase', 'adjustment'
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+
+
+
+
 
 
