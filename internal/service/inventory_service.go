@@ -91,9 +91,23 @@ func (h *inventoryService) GetInventoryItem(id int) (*models.InventoryItem, erro
 }
 
 func (h *inventoryService) GetInventoryItems() ([]*models.InventoryItem, error) {
-	return nil, nil
+	items, err := h.inventoryRepo.GetInventoryItems()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get %w", err)
+	}
+	if len(items) == 0 {
+		return nil, fmt.Errorf("inventory items not found")
+	}
+	return items, nil
 }
 
 func (h *inventoryService) DeleteInventoryItem(id int) error {
+	if id <= 0 {
+		return fmt.Errorf("id empty")
+	}
+	if err := h.inventoryRepo.DeleteInventoryItem(id); err != nil {
+		return fmt.Errorf("inventory item not found %w", err)
+	}
+
 	return nil
 }

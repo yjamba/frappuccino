@@ -132,5 +132,20 @@ func (h *inventoryRepository) GetInventoryItem(id int) (*models.InventoryItem, e
 
 }
 func (h *inventoryRepository) DeleteInventoryItem(id int) error {
+	quary := `
+	DELETE FROM inventory
+	WHERE ingredient_id = $1
+	`
+	result, err := h.db.Exec(quary, id)
+	if err != nil {
+		return fmt.Errorf("failed to delete inventory item %w", err)
+	}
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("failed to check row affected %w", err)
+	}
+	if rowsAffected == 0 {
+		return fmt.Errorf("inventory item with id not found %d", id)
+	}
 	return nil
 }

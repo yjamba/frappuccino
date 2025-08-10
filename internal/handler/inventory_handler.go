@@ -90,5 +90,15 @@ func (h *InventoryHandler) UpdateInventoryItem(w http.ResponseWriter, r *http.Re
 }
 
 func (h *InventoryHandler) DeleteInventoryItem(w http.ResponseWriter, r *http.Request) {
+	idstr := r.PathValue("id")
+	id, err := strconv.Atoi(idstr)
+	if err != nil {
+		http.Error(w, "invalid id", http.StatusBadRequest)
+		return
+	}
+	if err := h.inventoryService.DeleteInventoryItem(id); err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+	}
+	w.WriteHeader(http.StatusNoContent)
 
 }
