@@ -25,12 +25,16 @@ func main() {
 
 	logger.Init()
 
-	db, err := sql.Open("postgres", "host=db port=5432 user=latte dbname=frappuccino sslmode=disable")
+	db, err := sql.Open("postgres", "host=db port=5432 user=latte password=latte dbname=frappuccino sslmode=disable")
 	if err != nil {
 		logger.Error("Failed to connect to database:", err)
 
 	}
 	defer db.Close()
+
+	if err := db.Ping(); err !=nil{
+		logger.Error("Ping", "error", err.Error())
+	}
 
 	inventoryRepo := dal.NewInventoryRepository(db)
 	//
