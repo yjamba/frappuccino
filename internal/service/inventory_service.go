@@ -8,10 +8,10 @@ import (
 
 type InventoryService interface {
 	CreateInventoryItem(name, unit string, quantity float64) (*models.InventoryItem, error) // определение контракта, публичное api сервиса
-	UpdateInventoryItem(id, name, unit string, quantity float64) (*models.InventoryItem, error)
-	GetInventoryItem(id string) (*models.InventoryItem, error)
+	UpdateInventoryItem(id int, name, unit string, quantity float64) (*models.InventoryItem, error)
+	GetInventoryItem(id int) (*models.InventoryItem, error)
 	GetInventoryItems() ([]*models.InventoryItem, error)
-	DeleteInventoryItem(id string) error
+	DeleteInventoryItem(id int) error
 }
 
 type inventoryService struct {
@@ -30,7 +30,7 @@ func (h *inventoryService) CreateInventoryItem(name, unit string, quantity float
 		return nil, fmt.Errorf("name cannot be empty")
 	}
 	if unit == "" {
-		return nil, fmt.Errorf("unit cannot be empty")	
+		return nil, fmt.Errorf("unit cannot be empty")
 	}
 	if quantity < 0 {
 		return nil, fmt.Errorf("quantity must be greater then or equal to 0")
@@ -43,13 +43,13 @@ func (h *inventoryService) CreateInventoryItem(name, unit string, quantity float
 	if err := h.inventoryRepo.CreateInventoryItem(inventoryItem); err != nil {
 		return nil, fmt.Errorf("failed to created")
 	}
-	return nil, nil
+	return inventoryItem, nil // передаю в dal name,unit,quantity
 }
 
-func (h *inventoryService) UpdateInventoryItem(id, name, unit string, quantity float64) (*models.InventoryItem, error) {
+func (h *inventoryService) UpdateInventoryItem(id int, name, unit string, quantity float64) (*models.InventoryItem, error) {
 	return nil, nil
 }
-func (h *inventoryService) GetInventoryItem(id string) (*models.InventoryItem, error) {
+func (h *inventoryService) GetInventoryItem(id int) (*models.InventoryItem, error) {
 	return nil, nil
 }
 
@@ -57,6 +57,6 @@ func (h *inventoryService) GetInventoryItems() ([]*models.InventoryItem, error) 
 	return nil, nil
 }
 
-func (h *inventoryService) DeleteInventoryItem(id string) error {
+func (h *inventoryService) DeleteInventoryItem(id int) error {
 	return nil
 }
