@@ -1,14 +1,14 @@
 package main
 
 import (
-	"database/sql"
 	"flag"
 	"fmt"
+	"net/http"
+
 	"frappuccino/internal/dal"
 	"frappuccino/internal/handler"
 	"frappuccino/internal/service"
 	"frappuccino/pkg/logger"
-	"net/http"
 
 	_ "github.com/lib/pq"
 )
@@ -25,16 +25,16 @@ func main() {
 
 	logger.Init()
 
-	db, err := sql.Open("postgres", "host=db port=5432 user=latte password=latte dbname=frappuccino sslmode=disable")
-	if err != nil {
-		logger.Error("Failed to connect to database:", err)
+	// db, err := sql.Open("postgres", "host=db port=5432 user=latte password=latte dbname=frappuccino sslmode=disable")
+	// if err != nil {
+	// 	logger.Error("Failed to connect to database:", err)
 
-	}
-	defer db.Close()
+	// }
+	// defer db.Close()
 
-	if err := db.Ping(); err !=nil{
-		logger.Error("Ping", "error", err.Error())
-	}
+	// if err := db.Ping(); err !=nil{
+	// 	logger.Error("Ping", "error", err.Error())
+	// }
 
 	inventoryRepo := dal.NewInventoryRepository(db)
 	//
