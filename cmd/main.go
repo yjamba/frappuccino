@@ -47,10 +47,10 @@ func main() {
 	//
 	mux := http.NewServeMux()
 	//
-	mux.HandleFunc("POST /inventory", inventoryHandler.CreateInventoryItem)
-	mux.HandleFunc("GET /inventory", inventoryHandler.GetInventoryItems)
-	mux.HandleFunc("GET /inventory/{id}", inventoryHandler.GetInventoryItem)
-	mux.HandleFunc("PUT /inventory/{id}", inventoryHandler.UpdateInventoryItem)
+	mux.HandleFunc("POST /inventory", inventoryHandler.CreateInventoryItem) //+
+	mux.HandleFunc("GET /inventory", inventoryHandler.GetInventoryItems) 
+	mux.HandleFunc("GET /inventory/{id}", inventoryHandler.GetInventoryItem) //+
+	mux.HandleFunc("PUT /inventory/{id}", inventoryHandler.UpdateInventoryItem) //+
 	mux.HandleFunc("DELETE /inventory/{id}", inventoryHandler.DeleteInventoryItem)
 
 	serverAddr := fmt.Sprintf(":%d", *port)

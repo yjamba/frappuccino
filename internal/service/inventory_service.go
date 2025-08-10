@@ -47,10 +47,47 @@ func (h *inventoryService) CreateInventoryItem(name, unit string, quantity float
 }
 
 func (h *inventoryService) UpdateInventoryItem(id int, name, unit string, quantity float64) (*models.InventoryItem, error) {
-	return nil, nil
+
+	if name == "" {
+		return nil, fmt.Errorf("name cannot be empty")
+	}
+	if unit == "" {
+		return nil, fmt.Errorf("unit cannot be empty")
+	}
+	if quantity < 0 {
+		return nil, fmt.Errorf("quantity must be greater then or equal to 0")
+	}
+	existingItem, err := h.inventoryRepo.GetInventoryItem(id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to check item existence: %w", err)
+	}
+	if existingItem == nil {
+		return nil, fmt.Errorf("item with id %d not found", id)
+	}
+	inventoryItem := &models.InventoryItem{
+		ID:       id,
+		Name:     name,
+		Unit:     unit,
+		Quantity: quantity,
+	}
+	if err := h.inventoryRepo.UpdateInventoryItem(inventoryItem); err != nil {
+		return nil, fmt.Errorf("failed to updated")
+	}
+	return inventoryItem, nil
 }
 func (h *inventoryService) GetInventoryItem(id int) (*models.InventoryItem, error) {
-	return nil, nil
+	if id <= 0 {
+		return nil, fmt.Errorf("id empty")
+	}
+
+	item, err := h.inventoryRepo.GetInventoryItem(id) //dal inventory
+	if err != nil {
+		return nil, fmt.Errorf("failed to get")
+	}
+	if item == nil {
+		return nil, fmt.Errorf("inventory item with id %d not found", id)
+	}
+	return item, nil
 }
 
 func (h *inventoryService) GetInventoryItems() ([]*models.InventoryItem, error) {
