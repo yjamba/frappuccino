@@ -16,7 +16,7 @@ type InventoryService interface {
 
 type inventoryService struct {
 	inventoryRepo dal.InventoryRepository
-	//menuService   MenuService
+	menuService   MenuService
 	//orderService  OrderService
 }
 
