@@ -2,7 +2,9 @@ package models
 
 import (
 	"database/sql/driver"
+	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -59,39 +61,82 @@ type PopularItem struct {
 	Revenue      float64 `json:"revenue"`
 }
 
-// Implement driver.Valuer for string arrays (allergens)
-func (s []string) Value() (driver.Value, error) {
-	if s == nil {
+type (
+	CustomizationOptions map[string]interface{}
+	Allergens            []string
+)
+
+// Implement driver.Valuer for CustomizationOptions
+func (co CustomizationOptions) Value() (driver.Value, error) {
+	if co == nil {
 		return nil, nil
 	}
-	return fmt.Sprintf("{%s}", joinStrings(s, ",")), nil
+	// Convert to JSON
+	data, err := json.Marshal(co)
+	if err != nil {
+		return nil, err
+	}
+	return string(data), nil
+}
+
+// Implement sql.Scanner for CustomizationOptions
+func (co *CustomizationOptions) Scan(value interface{}) error {
+	if value == nil {
+		*co = make(CustomizationOptions)
+		return nil
+	}
+
+	var data []byte
+	switch v := value.(type) {
+	case []byte:
+		data = v
+	case string:
+		data = []byte(v)
+	default:
+		return fmt.Errorf("cannot scan %T into CustomizationOptions", value)
+	}
+
+	return json.Unmarshal(data, co)
+}
+
+// Implement driver.Valuer for string arrays (allergens)
+func (a Allergens) Value() (driver.Value, error) {
+	if a == nil {
+		return nil, nil
+	}
+	if len(a) == 0 {
+		return "{}", nil
+	}
+
+	// Format as PostgreSQL array: {item1,item2,item3}
+	return fmt.Sprintf("{%s}", strings.Join(a, ",")), nil
 }
 
 // Implement sql.Scanner for string arrays
-func (s *[]string) Scan(value interface{}) error {
+func (a *Allergens) Scan(value interface{}) error {
 	if value == nil {
-		*s = []string{}
+		*a = Allergens{}
 		return nil
 	}
 
 	str, ok := value.(string)
 	if !ok {
-		return fmt.Errorf("cannot scan %T into []string", value)
+		return fmt.Errorf("cannot scan %T into Allergens", value)
 	}
 
 	// Parse PostgreSQL array format {item1,item2,item3}
 	if len(str) < 2 || str[0] != '{' || str[len(str)-1] != '}' {
-		*s = []string{}
+		*a = Allergens{}
 		return nil
 	}
 
 	content := str[1 : len(str)-1]
 	if content == "" {
-		*s = []string{}
+		*a = Allergens{}
 		return nil
 	}
 
-	*s = splitString(content, ",")
+	*a = Allergens(strings.Split(content, ","))
 	return nil
 }
 
@@ -107,23 +152,16 @@ func joinStrings(slice []string, sep string) string {
 	return result
 }
 
-func splitString(s, sep string) []string {
-	if s == "" {
-		return []string{}
-	}
-
-	var result []string
-	var current string
-
-	for _, char := range s {
-		if string(char) == sep {
-			result = append(result, current)
-			current = ""
-		} else {
-			current += string(char)
+// Helper methods for Allergens
+func (a Allergens) Contains(allergen string) bool {
+	for _, item := range a {
+		if item == allergen {
+			return true
 		}
 	}
-	result = append(result, current)
+	return false
+}
 
-	return result
+func (a Allergens) String() string {
+	return strings.Join(a, ", ")
 }
