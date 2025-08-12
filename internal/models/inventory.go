@@ -64,3 +64,24 @@ type PaginatedLeftovers struct {
 	TotalPages  int            `json:"totalPages"`
 	Data        []LeftoverItem `json:"data"`
 }
+
+// IsLowStock checks if inventory item is below minimum stock
+func (i *InventoryItem) IsLowStock() bool {
+	return i.Quantity <= i.MinimumStock
+}
+
+// CalculateTotalValue calculates total value of inventory item
+func (i *InventoryItem) CalculateTotalValue() float64 {
+	return i.Quantity * i.CostPerUnit
+}
+
+// CanFulfillOrder checks if there's enough quantity for an order
+func (i *InventoryItem) CanFulfillOrder(requiredQuantity float64) bool {
+	return i.Quantity >= requiredQuantity
+}
+
+// UpdateQuantity updates the quantity and last updated time
+func (i *InventoryItem) UpdateQuantity(newQuantity float64) {
+	i.Quantity = newQuantity
+	i.LastUpdated = time.Now()
+}
