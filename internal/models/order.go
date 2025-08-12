@@ -97,8 +97,13 @@ type InventoryUpdate struct {
 	Remaining    float64 `json:"remaining"`
 }
 
+type (
+	SpecialInstructions map[string]interface{}
+	Customizations      map[string]interface{}
+)
+
 // Implement driver.Valuer for JSONB fields
-func (si map[string]interface{}) Value() (driver.Value, error) {
+func (si SpecialInstructions) Value() (driver.Value, error) {
 	if si == nil {
 		return nil, nil
 	}
@@ -106,16 +111,39 @@ func (si map[string]interface{}) Value() (driver.Value, error) {
 }
 
 // Implement sql.Scanner for JSONB fields
-func (si *map[string]interface{}) Scan(value interface{}) error {
+func (si *SpecialInstructions) Scan(value interface{}) error {
 	if value == nil {
-		*si = make(map[string]interface{})
+		*si = make(SpecialInstructions)
 		return nil
 	}
 
 	bytes, ok := value.([]byte)
 	if !ok {
-		return fmt.Errorf("cannot scan %T into map[string]interface{}", value)
+		return fmt.Errorf("cannot scan %T into SpecialInstructions", value)
 	}
 
 	return json.Unmarshal(bytes, si)
+}
+
+// Implement driver.Valuer for Customizations
+func (c Customizations) Value() (driver.Value, error) {
+	if c == nil {
+		return nil, nil
+	}
+	return json.Marshal(c)
+}
+
+// Implement sql.Scanner for Customizations
+func (c *Customizations) Scan(value interface{}) error {
+	if value == nil {
+		*c = make(Customizations)
+		return nil
+	}
+
+	bytes, ok := value.([]byte)
+	if !ok {
+		return fmt.Errorf("cannot scan %T into Customizations", value)
+	}
+
+	return json.Unmarshal(bytes, c)
 }
