@@ -1,17 +1,18 @@
 package service
 
 import (
+	"context"
 	"fmt"
 	"frappuccino/internal/dal"
 	"frappuccino/internal/models"
 )
 
 type MenuService interface {
-	CreateMenuItem(name, description, category string, price float64, isAvailable bool, customization map[string]any, allergens []string) (*models.MenuItem, error)
-	GetMenuItems() ([]*models.MenuItem, error)
-	GetMenuItem(id int64) (*models.MenuItem, error)
-	UpdateMenuItem(id int64, name, description, category string, price float64, isAvailable bool, customization map[string]any, allergens []string) (*models.MenuItem, error)
-	DeleteMenuItem(id int64) error
+	CreateMenuItem(ctx context.Context, name, description string, category models.MenuCategory, price float64, isAvailable bool, customization map[string]any, allergens []string) (*models.MenuItem, error)
+	GetMenuItems(ctx context.Context) ([]*models.MenuItem, error)
+	GetMenuItem(id int, ctx context.Context) (*models.MenuItem, error)
+	UpdateMenuItem(id int, name, description string, category models.MenuCategory, price float64, isAvailable bool, customization map[string]any, allergens []string, ctx context.Context) (*models.MenuItem, error)
+	DeleteMenuItem(id int, ctx context.Context) error
 }
 
 type menuService struct {
@@ -21,7 +22,7 @@ type menuService struct {
 func NewMenuService(menuRepo dal.MenuRepository) MenuService {
 	return &menuService{menuRepo: menuRepo}
 }
-func (h *menuService) CreateMenuItem(name, description, category string, price float64, isAvailable bool, customization map[string]any, allergens []string) (*models.MenuItem, error) {
+func (h *menuService) CreateMenuItem(ctx context.Context, name, description string, category models.MenuCategory, price float64, isAvailable bool, customization map[string]any, allergens []string) (*models.MenuItem, error) {
 	if name == "" {
 		return nil, fmt.Errorf("name cannot be empty")
 	}
@@ -43,20 +44,20 @@ func (h *menuService) CreateMenuItem(name, description, category string, price f
 		CustomizationOptions: customization,
 		Allergens:            allergens,
 	}
-	if err := h.menuRepo.CreateMenuItem(menuItem); err != nil {
-		return nil, fmt.Errorf("failed to created")
+	createdItem, err := h.menuRepo.CreateMenuItem(ctx, menuItem);  if err != nil {
+		return nil, fmt.Errorf("failed to created %w", err)
 	}
-	return menuItem, nil
+	return createdItem, nil
 }
-func (h *menuService) GetMenuItems() ([]*models.MenuItem, error) {
+func (h *menuService) GetMenuItems(ctx context.Context) ([]*models.MenuItem, error) {
 	return nil, nil
 }
-func (h *menuService) GetMenuItem(id int64) (*models.MenuItem, error) {
+func (h *menuService) GetMenuItem(id int, ctx context.Context) (*models.MenuItem, error) {
 	return nil, nil
 }
-func (h *menuService) UpdateMenuItem(id int64, name, description, category string, price float64, isAvailable bool, customization map[string]any, allergens []string) (*models.MenuItem, error) {
+func (h *menuService) UpdateMenuItem(id int, name, description, category string, price float64, isAvailable bool, customization map[string]any, allergens []string, ctx context.Context) (*models.MenuItem, error) {
 	return nil, nil
 }
-func (h *menuService) DeleteMenuItem(id int64) error {
+func (h *menuService) DeleteMenuItem(id int, ctx context.Context) error {
 	return nil
 }

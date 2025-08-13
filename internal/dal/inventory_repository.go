@@ -1,29 +1,35 @@
 package dal
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
+	"frappuccino/internal/db"
 	"frappuccino/internal/models"
 )
 
 type InventoryRepository interface {
-	CreateInventoryItem(inventoryItem *models.InventoryItem) error
-	GetInventoryItems() ([]*models.InventoryItem, error)
-	GetInventoryItem(id int) (*models.InventoryItem, error)
-	UpdateInventoryItem(inventoryItem *models.InventoryItem) error
-	DeleteInventoryItem(id int) error
+	CreateInventoryItem(ctx context.Context, inventoryItem *models.InventoryItem) error
+	GetInventoryItems(cxt context.Context) ([]*models.InventoryItem, error)
+	GetInventoryItem(ctx context.Context, id int) (*models.InventoryItem, error)
+	UpdateInventoryItem(ctx context.Context, inventoryItem *models.InventoryItem) error
+	DeleteInventoryItem(ctx context.Context, id int) error
+	GetLeftOvers(ctx context.Context) error
 }
 
 type inventoryRepository struct {
-	db *sql.DB
+	db        *db.DB
+	txManager db.TransactionManager
 }
 
-func NewInventoryRepository(db *sql.DB) InventoryRepository {
-	return &inventoryRepository{db: db}
+func NewInventoryRepository(db *db.DB, txManager db.TransactionManager) InventoryRepository {
+	return &inventoryRepository{db: db,
+		txManager: txManager,
+	}
 }
 
 // name,unit,quantity
-func (h *inventoryRepository) CreateInventoryItem(item *models.InventoryItem) error {
+func (h *inventoryRepository) CreateInventoryItem(ctx context.Context, item *models.InventoryItem) error {
 	query := ` INSERT INTO inventory (name, quantity, unit, minimum_stock, cost_per_unit)
 	VALUES ($1,$2,$3,$4,$5)
 	RETURNING ingredient_id, last_updated
@@ -35,14 +41,14 @@ func (h *inventoryRepository) CreateInventoryItem(item *models.InventoryItem) er
 		item.Unit,
 		item.MinimumStock,
 		item.CostPerUnit,
-	).Scan(&item.ID, item.LastUpdated)
+	).Scan(&item.IngredientID, item.LastUpdated)
 	if err != nil {
 		return err
 	}
 	return nil
 }
 
-func (h *inventoryRepository) UpdateInventoryItem(item *models.InventoryItem) error {
+func (h *inventoryRepository) UpdateInventoryItem(ctx context.Context, item *models.InventoryItem) error {
 	quary := `
 	UPDATE inventory 
 	SET name = $1,
@@ -61,18 +67,18 @@ func (h *inventoryRepository) UpdateInventoryItem(item *models.InventoryItem) er
 		item.Unit,
 		item.CostPerUnit,
 		item.MinimumStock,
-		item.ID,
+		item.IngredientID,
 	).Scan(&item.LastUpdated)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return fmt.Errorf("item with id %d not found", item.ID)
+			return fmt.Errorf("item with id %d not found", item.IngredientID)
 		}
 		return fmt.Errorf("failed to updated %w", err)
 	}
 	return nil
 }
 
-func (h *inventoryRepository) GetInventoryItems() ([]*models.InventoryItem, error) {
+func (h *inventoryRepository) GetInventoryItems(ctx context.Context) ([]*models.InventoryItem, error) {
 	quary := `
 	SELECT ingredient_id, name, quantity, unit, minimum_stock, cost_per_unit, last_updated
 	FROM inventory
@@ -87,7 +93,7 @@ func (h *inventoryRepository) GetInventoryItems() ([]*models.InventoryItem, erro
 	for rows.Next() {
 		item := &models.InventoryItem{}
 		err := rows.Scan(
-			&item.ID,
+			&item.IngredientID,
 			&item.Name,
 			&item.Quantity,
 			&item.Unit,
@@ -105,7 +111,7 @@ func (h *inventoryRepository) GetInventoryItems() ([]*models.InventoryItem, erro
 	}
 	return items, nil
 }
-func (h *inventoryRepository) GetInventoryItem(id int) (*models.InventoryItem, error) {
+func (h *inventoryRepository) GetInventoryItem(ctx context.Context, id int) (*models.InventoryItem, error) {
 	quary := `
 	SELECT ingredient_id, name, quantity, unit, minimum_stock, cost_per_unit, last_updated
 	FROM inventory	
@@ -115,7 +121,7 @@ func (h *inventoryRepository) GetInventoryItem(id int) (*models.InventoryItem, e
 	err := h.db.QueryRow(quary, id).Scan(
 		quary,
 		&item.Name,
-		&item.ID,
+		&item.IngredientID,
 		&item.Quantity,
 		&item.Unit,
 		&item.MinimumStock,
@@ -131,7 +137,7 @@ func (h *inventoryRepository) GetInventoryItem(id int) (*models.InventoryItem, e
 	return &item, nil
 
 }
-func (h *inventoryRepository) DeleteInventoryItem(id int) error {
+func (h *inventoryRepository) DeleteInventoryItem(ctx context.Context, id int) error {
 	quary := `
 	DELETE FROM inventory
 	WHERE ingredient_id = $1
@@ -147,5 +153,9 @@ func (h *inventoryRepository) DeleteInventoryItem(id int) error {
 	if rowsAffected == 0 {
 		return fmt.Errorf("inventory item with id not found %d", id)
 	}
+	return nil
+}
+
+func (h *inventoryRepository) GetLeftOvers(ctx context.Context) error {
 	return nil
 }

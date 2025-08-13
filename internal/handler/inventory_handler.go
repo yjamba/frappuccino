@@ -102,3 +102,7 @@ func (h *InventoryHandler) DeleteInventoryItem(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNoContent)
 
 }
+
+func (h *InventoryHandler) GetLeftOvers(w http.ResponseWriter, r *http.Request) {
+
+}
