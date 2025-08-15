@@ -2,13 +2,14 @@ package dal
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"log/slog"
 	"strings"
 
 	"frappuccino/internal/db"
 	"frappuccino/internal/models"
+
+	"github.com/lib/pq"
 )
 
 // ReportRepository defines methods for report data access
@@ -279,14 +280,14 @@ func (r *reportRepository) searchMenuItems(ctx context.Context, query string, mi
 // searchOrders searches through orders
 func (r *reportRepository) searchOrders(ctx context.Context, query string, minPrice, maxPrice *float64) ([]models.SearchOrder, error) {
 	sqlQuery := `
-		SELECT DISTINCT
-			o.id, o.customer_name, o.total_amount,
-			ts_rank(to_tsvector('english', o.customer_name), plainto_tsquery('english', $1)) as relevance,
-			array_agg(mi.name) as item_names
-		FROM orders o
-		LEFT JOIN order_items oi ON o.id = oi.order_id
-		LEFT JOIN menu_items mi ON oi.menu_item_id = mi.id
-		WHERE to_tsvector('english', o.customer_name) @@ plainto_tsquery('english', $1)`
+        SELECT DISTINCT
+            o.id, o.customer_name, o.total_amount,
+            ts_rank(to_tsvector('english', o.customer_name), plainto_tsquery('english', $1)) as relevance,
+            array_agg(mi.name) as item_names
+        FROM orders o
+        LEFT JOIN order_items oi ON o.id = oi.order_id
+        LEFT JOIN menu_items mi ON oi.menu_item_id = mi.id
+        WHERE to_tsvector('english', o.customer_name) @@ plainto_tsquery('english', $1)`
 
 	args := []interface{}{query}
 	argIndex := 2
@@ -313,7 +314,7 @@ func (r *reportRepository) searchOrders(ctx context.Context, query string, minPr
 	var orders []models.SearchOrder
 	for rows.Next() {
 		var order models.SearchOrder
-		var itemNames []sql.NullString
+		var itemNames pq.StringArray // <— используем pq.StringArray
 
 		err := rows.Scan(
 			&order.ID,
@@ -326,14 +327,7 @@ func (r *reportRepository) searchOrders(ctx context.Context, query string, minPr
 			return nil, fmt.Errorf("failed to scan order: %w", err)
 		}
 
-		// Convert nullable strings to regular strings
-		order.Items = make([]string, 0)
-		for _, item := range itemNames {
-			if item.Valid {
-				order.Items = append(order.Items, item.String)
-			}
-		}
-
+		order.Items = []string(itemNames) // преобразуем в []string
 		orders = append(orders, order)
 	}
 
