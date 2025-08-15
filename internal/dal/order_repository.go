@@ -429,16 +429,228 @@ func (r *orderRepository) getOrderWithItems(ctx context.Context, queryable inter
 	return &order, nil
 }
 
-// GetNumberOfOrderedItems - Person 2 implementation (included for completeness)
 func (r *orderRepository) GetNumberOfOrderedItems(ctx context.Context, startDate, endDate *string) (map[string]int, error) {
-	// This is a Person 2 function, but included for interface completeness
-	// TODO: Implement when Person 2 work begins
-	return nil, fmt.Errorf("not implemented yet - Person 2 responsibility")
+	query := `
+		SELECT mi.name, COALESCE(SUM(oi.quantity), 0)::int as total_ordered
+		FROM menu_items mi
+		LEFT JOIN order_items oi ON mi.id = oi.menu_item_id
+		LEFT JOIN orders o ON oi.order_id = o.id
+		WHERE ($1::text IS NULL OR o.created_at >= $1::date)
+		  AND ($2::text IS NULL OR o.created_at <= $2::date + INTERVAL '1 day')
+		  AND (o.status != 'cancelled' OR o.status IS NULL)
+		GROUP BY mi.id, mi.name
+		ORDER BY mi.name`
+
+	rows, err := r.db.QueryContext(ctx, query, startDate, endDate)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query ordered items: %w", err)
+	}
+	defer rows.Close()
+
+	result := make(map[string]int)
+	for rows.Next() {
+		var itemName string
+		var quantity int
+
+		err := rows.Scan(&itemName, &quantity)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan ordered item: %w", err)
+		}
+
+		result[itemName] = quantity
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate over ordered items: %w", err)
+	}
+
+	return result, nil
 }
 
-// ProcessBatchOrders - Person 2 implementation (included for completeness)
 func (r *orderRepository) ProcessBatchOrders(ctx context.Context, requests []models.OrderRequest) (*models.BatchOrderResponse, error) {
-	// This is a Person 2 function, but included for interface completeness
-	// TODO: Implement when Person 2 work begins
-	return nil, fmt.Errorf("not implemented yet - Person 2 responsibility")
+	var processedOrders []models.ProcessedOrder
+	var totalRevenue float64
+	var accepted, rejected int
+	inventoryUpdates := make(map[int]*models.InventoryUpdate)
+
+	err := r.txManager.WithTransaction(ctx, func(tx *sql.Tx) error {
+		for _, orderReq := range requests {
+			processed, err := r.processSingleBatchOrder(ctx, tx, orderReq, inventoryUpdates)
+			if err != nil {
+				return fmt.Errorf("failed to process order for customer %s: %w", orderReq.CustomerName, err)
+			}
+
+			processedOrders = append(processedOrders, *processed)
+			if processed.Status == "accepted" {
+				accepted++
+				totalRevenue += processed.Total
+			} else {
+				rejected++
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("batch order processing failed: %w", err)
+	}
+
+	// Convert inventory updates map to slice
+	var inventoryUpdateSlice []models.InventoryUpdate
+	for _, update := range inventoryUpdates {
+		inventoryUpdateSlice = append(inventoryUpdateSlice, *update)
+	}
+
+	response := &models.BatchOrderResponse{
+		ProcessedOrders: processedOrders,
+		Summary: models.OrderSummary{
+			TotalOrders:      len(requests),
+			Accepted:         accepted,
+			Rejected:         rejected,
+			TotalRevenue:     totalRevenue,
+			InventoryUpdates: inventoryUpdateSlice,
+		},
+	}
+
+	return response, nil
+}
+
+// Helper function to process a single order in batch
+func (r *orderRepository) processSingleBatchOrder(ctx context.Context, tx *sql.Tx, orderReq models.OrderRequest, inventoryUpdates map[int]*models.InventoryUpdate) (*models.ProcessedOrder, error) {
+	// Check inventory availability and calculate total
+	var orderItems []models.OrderItem
+	var totalAmount float64
+
+	for _, itemReq := range orderReq.Items {
+		// Get menu item details
+		menuQuery := `SELECT price FROM menu_items WHERE id = $1 AND is_available = true`
+		var price float64
+		err := tx.QueryRowContext(ctx, menuQuery, itemReq.MenuItemID).Scan(&price)
+		if err != nil {
+			if err == sql.ErrNoRows {
+				return &models.ProcessedOrder{
+					CustomerName: orderReq.CustomerName,
+					Status:       "rejected",
+					Total:        0,
+					Reason:       "menu item not available",
+				}, nil
+			}
+			return nil, err
+		}
+
+		// Check if we have enough ingredients
+		ingredientQuery := `
+			SELECT i.ingredient_id, i.name, i.quantity, mii.quantity_needed
+			FROM menu_item_ingredients mii
+			JOIN inventory i ON mii.ingredient_id = i.ingredient_id
+			WHERE mii.menu_item_id = $1`
+
+		ingredientRows, err := tx.QueryContext(ctx, ingredientQuery, itemReq.MenuItemID)
+		if err != nil {
+			return nil, err
+		}
+
+		hasInsufficientInventory := false
+		var requiredIngredients []struct {
+			id       int
+			name     string
+			current  float64
+			required float64
+		}
+
+		for ingredientRows.Next() {
+			var ing struct {
+				id       int
+				name     string
+				current  float64
+				required float64
+			}
+			err := ingredientRows.Scan(&ing.id, &ing.name, &ing.current, &ing.required)
+			if err != nil {
+				ingredientRows.Close()
+				return nil, err
+			}
+
+			totalRequired := ing.required * float64(itemReq.Quantity)
+			if ing.current < totalRequired {
+				hasInsufficientInventory = true
+			}
+			ing.required = totalRequired
+			requiredIngredients = append(requiredIngredients, ing)
+		}
+		ingredientRows.Close()
+
+		if hasInsufficientInventory {
+			return &models.ProcessedOrder{
+				CustomerName: orderReq.CustomerName,
+				Status:       "rejected",
+				Total:        0,
+				Reason:       "insufficient_inventory",
+			}, nil
+		}
+
+		// Update inventory tracking
+		for _, ing := range requiredIngredients {
+			if existing, exists := inventoryUpdates[ing.id]; exists {
+				existing.QuantityUsed += ing.required
+				existing.Remaining -= ing.required
+			} else {
+				inventoryUpdates[ing.id] = &models.InventoryUpdate{
+					IngredientID: ing.id,
+					Name:         ing.name,
+					QuantityUsed: ing.required,
+					Remaining:    ing.current - ing.required,
+				}
+			}
+		}
+
+		totalAmount += price * float64(itemReq.Quantity)
+		orderItems = append(orderItems, models.OrderItem{
+			MenuItemID:     itemReq.MenuItemID,
+			Quantity:       itemReq.Quantity,
+			PriceAtTime:    price,
+			Customizations: make(map[string]interface{}),
+		})
+	}
+
+	// Create the order
+	order := models.Order{
+		CustomerName:        orderReq.CustomerName,
+		Status:              models.OrderStatusPending,
+		TotalAmount:         totalAmount,
+		SpecialInstructions: make(map[string]interface{}),
+		Items:               orderItems,
+	}
+
+	createdOrder, err := r.CreateWithTx(ctx, tx, order)
+	if err != nil {
+		return nil, err
+	}
+
+	// Update inventory
+	for _, ing := range inventoryUpdates {
+		updateInventoryQuery := `
+			UPDATE inventory 
+			SET quantity = quantity - $1, last_updated = CURRENT_TIMESTAMP 
+			WHERE ingredient_id = $2`
+		_, err = tx.ExecContext(ctx, updateInventoryQuery, ing.QuantityUsed, ing.IngredientID)
+		if err != nil {
+			return nil, err
+		}
+
+		// Record inventory transaction
+		transactionQuery := `
+			INSERT INTO inventory_transactions (ingredient_id, transaction_type, quantity, reference_id, reference_type, notes)
+			VALUES ($1, 'usage', $2, $3, 'order', 'Batch order usage')`
+		_, err = tx.ExecContext(ctx, transactionQuery, ing.IngredientID, -ing.QuantityUsed, createdOrder.ID)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return &models.ProcessedOrder{
+		OrderID:      &createdOrder.ID,
+		CustomerName: orderReq.CustomerName,
+		Status:       "accepted",
+		Total:        totalAmount,
+	}, nil
 }
