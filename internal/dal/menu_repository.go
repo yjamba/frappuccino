@@ -5,27 +5,30 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+
 	"frappuccino/internal/db"
 	"frappuccino/internal/models"
 
 	"github.com/lib/pq"
 )
 
-type MenuRepository interface { //контракт
+type MenuRepository interface { // контракт
 	CreateMenuItem(ctx context.Context, menuItem *models.MenuItem) (*models.MenuItem, error)
 	GetMenuItems(ctx context.Context) ([]*models.MenuItem, error)
 	GetMenuItem(ctx context.Context, id int64) (*models.MenuItem, error)
 	UpdateMenuItem(ctx context.Context, menuItem *models.MenuItem) error
 	DeleteMenuItem(ctx context.Context, id int64) error
 }
-type menuRepository struct { //зависимости нужные для работы
+type menuRepository struct { // зависимости нужные для работы
 	db        *db.DB
 	txManager db.TransactionManager
 }
 
-func NewMenuRepository(db *db.DB, txManager db.TransactionManager) MenuRepository { //конструктор и впрыск зависимостей
-	return &menuRepository{db: db,
-		txManager: txManager}
+func NewMenuRepository(db *db.DB, txManager db.TransactionManager) MenuRepository { // конструктор и впрыск зависимостей
+	return &menuRepository{
+		db:        db,
+		txManager: txManager,
+	}
 }
 
 func (h *menuRepository) CreateMenuItem(ctx context.Context, menuItem *models.MenuItem) (*models.MenuItem, error) {
@@ -65,8 +68,8 @@ func (h *menuRepository) CreateMenuItem(ctx context.Context, menuItem *models.Me
 	newItem.Allergens = menuItem.Allergens
 
 	return &newItem, nil
-
 }
+
 func (h *menuRepository) GetMenuItems(ctx context.Context) ([]*models.MenuItem, error) {
 	quary := `
 		SELECT id, name, description, price, category, is_available, customization_options, allergens, created_at, updated_at
@@ -102,6 +105,7 @@ func (h *menuRepository) GetMenuItems(ctx context.Context) ([]*models.MenuItem, 
 	}
 	return items, nil
 }
+
 func (h *menuRepository) GetMenuItem(ctx context.Context, id int64) (*models.MenuItem, error) {
 	query := ` SELECT id, name, description, price, category, is_available, customization_options,
 	allergens, created_at, updated_at
@@ -110,7 +114,6 @@ func (h *menuRepository) GetMenuItem(ctx context.Context, id int64) (*models.Men
 	`
 	var item models.MenuItem
 	err := h.db.QueryRow(query, id).Scan(
-		query,
 		&item.ID,
 		&item.Name,
 		&item.Description,
@@ -163,6 +166,7 @@ func (h *menuRepository) UpdateMenuItem(ctx context.Context, menuItem *models.Me
 	}
 	return nil
 }
+
 func (h *menuRepository) DeleteMenuItem(ctx context.Context, id int64) error {
 	query := `
 	DELETE FROM menu_items
