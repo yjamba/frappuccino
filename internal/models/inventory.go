@@ -47,7 +47,7 @@ type InventoryTransaction struct {
 	ReferenceType *string         `json:"reference_type" db:"reference_type"`
 	Notes         *string         `json:"notes" db:"notes"`
 	CreatedAt     time.Time       `json:"created_at" db:"created_at"`
-}
+}	
 
 // LeftoverItem for getLeftOvers endpoint
 type LeftoverItem struct {

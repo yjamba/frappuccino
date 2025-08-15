@@ -3,116 +3,88 @@ package service
 import (
 	"context"
 	"fmt"
-	"frappuccino/internal/dal"
 	"frappuccino/internal/models"
 )
 
-type InventoryService interface {
-	CreateInventoryItem(name string, unit models.UnitType, quantity float64, ctx context.Context) (*models.InventoryItem, error) // определение контракта, публичное api сервиса
-	UpdateInventoryItem(id int, name string, unit models.UnitType, quantity float64, ctx context.Context) (*models.InventoryItem, error)
-	GetInventoryItem(id int, ctx context.Context) (*models.InventoryItem, error)
+// InventoryRepository — интерфейс для работы с хранилищем данных
+type InventoryRepository interface {
+	CreateInventoryItem(ctx context.Context, item *models.InventoryItem) error
 	GetInventoryItems(ctx context.Context) ([]*models.InventoryItem, error)
-	DeleteInventoryItem(id int, ctx context.Context) error
-	GetLeftOvers(ctx context.Context) error
+	GetInventoryItem(ctx context.Context, id int) (*models.InventoryItem, error)
+	UpdateInventoryItem(ctx context.Context, item *models.InventoryItem) error
+	DeleteInventoryItem(ctx context.Context, id int) error
+	GetLeftOvers(ctx context.Context) ([]models.InventoryItem, error)
+}
+
+// InventoryService — интерфейс сервисного слоя
+type InventoryService interface {
+	CreateInventoryItem(ctx context.Context, name string, unit models.UnitType, quantity float64) (*models.InventoryItem, error)
+	GetInventoryItems(ctx context.Context) ([]*models.InventoryItem, error)
+	GetInventoryItem(ctx context.Context, id int) (*models.InventoryItem, error)
+	UpdateInventoryItem(ctx context.Context, id int, name string, unit models.UnitType, quantity float64) (*models.InventoryItem, error)
+	DeleteInventoryItem(ctx context.Context, id int) error
+	GetLeftOvers(ctx context.Context) ([]models.InventoryItem, error)
 }
 
 type inventoryService struct {
-	inventoryRepo dal.InventoryRepository
-	menuService   MenuService
-	orderService  OrderService
+	repo InventoryRepository
 }
 
-func NewInventoryService(inventoryRepo dal.InventoryRepository) InventoryService {
-	return &inventoryService{inventoryRepo: inventoryRepo}
+func NewInventoryService(r InventoryRepository) InventoryService {
+	return &inventoryService{repo: r}
 }
 
-func (h *inventoryService) CreateInventoryItem(name string, unit models.UnitType , quantity float64, ctx context.Context) (*models.InventoryItem, error) {
-
+func (s *inventoryService) CreateInventoryItem(ctx context.Context, name string, unit models.UnitType, quantity float64) (*models.InventoryItem, error) {
 	if name == "" {
 		return nil, fmt.Errorf("name cannot be empty")
 	}
-	if unit == "" {
-		return nil, fmt.Errorf("unit cannot be empty")
-	}
 	if quantity < 0 {
-		return nil, fmt.Errorf("quantity must be greater then or equal to 0")
+		return nil, fmt.Errorf("quantity must be >= 0")
 	}
-	inventoryItem := &models.InventoryItem{
+
+	item := &models.InventoryItem{
 		Name:     name,
 		Unit:     unit,
 		Quantity: quantity,
 	}
-	if err := h.inventoryRepo.CreateInventoryItem(ctx, inventoryItem); err != nil {
-		return nil, fmt.Errorf("failed to created")
-	}
-	return inventoryItem, nil // передаю в dal name,unit,quantity
-}
 
-func (h *inventoryService) UpdateInventoryItem(id int, name string, unit models.UnitType, quantity float64, ctx context.Context) (*models.InventoryItem, error) {
-
-	if name == "" {
-		return nil, fmt.Errorf("name cannot be empty")
-	}
-	if unit == "" {
-		return nil, fmt.Errorf("unit cannot be empty")
-	}
-	if quantity < 0 {
-		return nil, fmt.Errorf("quantity must be greater then or equal to 0")
-	}
-	existingItem, err := h.inventoryRepo.GetInventoryItem(ctx, id)
-	if err != nil {
-		return nil, fmt.Errorf("failed to check item existence: %w", err)
-	}
-	if existingItem == nil {
-		return nil, fmt.Errorf("item with id %d not found", id)
-	}
-	inventoryItem := &models.InventoryItem{
-		IngredientID:       id,
-		Name:     name,
-		Unit:     unit,
-		Quantity: quantity,
-	}
-	if err := h.inventoryRepo.UpdateInventoryItem(ctx, inventoryItem); err != nil {
-		return nil, fmt.Errorf("failed to updated")
-	}
-	return inventoryItem, nil
-}
-func (h *inventoryService) GetInventoryItem(id int, ctx context.Context) (*models.InventoryItem, error) {
-	if id <= 0 {
-		return nil, fmt.Errorf("id empty")
-	}
-
-	item, err := h.inventoryRepo.GetInventoryItem(ctx, id) //dal inventory
-	if err != nil {
-		return nil, fmt.Errorf("failed to get")
-	}
-	if item == nil {
-		return nil, fmt.Errorf("inventory item with id %d not found", id)
+	if err := s.repo.CreateInventoryItem(ctx, item); err != nil {
+		return nil, fmt.Errorf("failed to create inventory item: %w", err)
 	}
 	return item, nil
 }
 
-func (h *inventoryService) GetInventoryItems(ctx context.Context) ([]*models.InventoryItem, error) {
-	items, err := h.inventoryRepo.GetInventoryItems(ctx)
+func (s *inventoryService) GetInventoryItems(ctx context.Context) ([]*models.InventoryItem, error) {
+	return s.repo.GetInventoryItems(ctx)
+}
+
+func (s *inventoryService) GetInventoryItem(ctx context.Context, id int) (*models.InventoryItem, error) {
+	return s.repo.GetInventoryItem(ctx, id)
+}
+
+func (s *inventoryService) UpdateInventoryItem(ctx context.Context, id int, name string, unit models.UnitType, quantity float64) (*models.InventoryItem, error) {
+	item, err := s.repo.GetInventoryItem(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get %w", err)
+		return nil, fmt.Errorf("failed to get inventory item: %w", err)
 	}
-	if len(items) == 0 {
-		return nil, fmt.Errorf("inventory items not found")
-	}
-	return items, nil
-}
-
-func (h *inventoryService) DeleteInventoryItem(id int, ctx context.Context) error {
-	if id <= 0 {
-		return fmt.Errorf("id empty")
-	}
-	if err := h.inventoryRepo.DeleteInventoryItem(ctx, id); err != nil {
-		return fmt.Errorf("inventory item not found %w", err)
+	if item == nil {
+		return nil, fmt.Errorf("inventory item not found")
 	}
 
-	return nil
+	item.Name = name
+	item.Unit = unit
+	item.Quantity = quantity
+
+	if err := s.repo.UpdateInventoryItem(ctx, item); err != nil {
+		return nil, fmt.Errorf("failed to update inventory item: %w", err)
+	}
+	return item, nil
 }
-func (h *inventoryService) GetLeftOvers(ctx context.Context) error {
-	return nil
+
+func (s *inventoryService) DeleteInventoryItem(ctx context.Context, id int) error {
+	return s.repo.DeleteInventoryItem(ctx, id)
+}
+
+func (s *inventoryService) GetLeftOvers(ctx context.Context) ([]models.InventoryItem, error) {
+	return s.repo.GetLeftOvers(ctx)
 }
