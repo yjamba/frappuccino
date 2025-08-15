@@ -22,17 +22,17 @@ const (
 
 // MenuItem represents a menu item
 type MenuItem struct {
-	ID                   int                    `json:"id" db:"id"`
-	Name                 string                 `json:"name" db:"name"`
-	Description          string                 `json:"description" db:"description"`
-	Price                float64                `json:"price" db:"price"`
-	Category             MenuCategory           `json:"category" db:"category"`
-	IsAvailable          bool                   `json:"is_available" db:"is_available"`
-	CustomizationOptions map[string]interface{} `json:"customization_options" db:"customization_options"`
-	Allergens            []string               `json:"allergens" db:"allergens"`
-	CreatedAt            time.Time              `json:"created_at" db:"created_at"`
-	UpdatedAt            time.Time              `json:"updated_at" db:"updated_at"`
-	Ingredients          []MenuItemIngredient   `json:"ingredients,omitempty"`
+	ID                   int                  `json:"id" db:"id"`
+	Name                 string               `json:"name" db:"name"`
+	Description          string               `json:"description" db:"description"`
+	Price                float64              `json:"price" db:"price"`
+	Category             MenuCategory         `json:"category" db:"category"`
+	IsAvailable          bool                 `json:"is_available" db:"is_available"`
+	CustomizationOptions CustomizationOptions `json:"customization_options" db:"customization_options"`
+	Allergens            Allergens            `json:"allergens" db:"allergens"`
+	CreatedAt            time.Time            `json:"created_at" db:"created_at"`
+	UpdatedAt            time.Time            `json:"updated_at" db:"updated_at"`
+	Ingredients          []MenuItemIngredient `json:"ingredients,omitempty"`
 }
 
 // MenuItemIngredient represents ingredients needed for a menu item
@@ -119,12 +119,17 @@ func (a *Allergens) Scan(value interface{}) error {
 		return nil
 	}
 
-	str, ok := value.(string)
-	if !ok {
+	var str string
+	switch v := value.(type) {
+	case string:
+		str = v
+	case []byte:
+		str = string(v)
+	default:
 		return fmt.Errorf("cannot scan %T into Allergens", value)
 	}
 
-	// Parse PostgreSQL array format {item1,item2,item3}
+	// Parse PostgreSQL array format: {item1,item2,item3}
 	if len(str) < 2 || str[0] != '{' || str[len(str)-1] != '}' {
 		*a = Allergens{}
 		return nil
