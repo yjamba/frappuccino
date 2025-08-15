@@ -1,15 +1,11 @@
 package main
 
 import (
-	"context"
 	"flag"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
-	"os/signal"
-	"syscall"
-	"time"
 
 	"frappuccino/internal/dal"
 	"frappuccino/internal/db"
@@ -83,6 +79,30 @@ func main() {
 	batchHandler := handler.NewBatchHandler(orderService, inventoryService, reportService)
 
 	// Setup routes
+	mux := setupRoutes(orderHandler, menuHandler, inventoryHandler, reportHandler, batchHandler)
+
+	// Create and start server
+	serverAddr := fmt.Sprintf(":%d", *port)
+	server := &http.Server{
+		Addr:    serverAddr,
+		Handler: mux,
+	}
+
+	slog.Info("Server starting", "address", serverAddr)
+
+	// Start server - this blocks until the server exits
+	if err := server.ListenAndServe(); err != nil {
+		slog.Error("Server error", "error", err)
+		os.Exit(1)
+	}
+
+	slog.Info("Server exited")
+}
+
+func setupRoutes(orderHandler *handler.OrderHandler, menuHandler *handler.MenuHandler,
+	inventoryHandler *handler.InventoryHandler, reportHandler *handler.ReportHandler,
+	batchHandler *handler.BatchHandler,
+) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	// Order routes
@@ -118,37 +138,5 @@ func main() {
 	mux.HandleFunc("POST /orders/batch-process", batchHandler.ProcessBatchOrders)
 	mux.HandleFunc("GET /orders/numberOfOrderedItems", batchHandler.GetNumberOfOrderedItems)
 
-	// Create HTTP server
-	serverAddr := fmt.Sprintf(":%d", *port)
-	server := &http.Server{
-		Addr:    serverAddr,
-		Handler: mux,
-	}
-
-	// Start server in a goroutine
-	go func() {
-		slog.Info("Server starting", "address", serverAddr)
-		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			slog.Error("Server error", "error", err)
-			os.Exit(1)
-		}
-	}()
-
-	// Wait for interrupt signal to gracefully shutdown the server
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-	<-quit
-
-	slog.Info("Server shutting down...")
-
-	// Graceful shutdown with timeout
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	if err := server.Shutdown(ctx); err != nil {
-		slog.Error("Server forced to shutdown", "error", err)
-		os.Exit(1)
-	}
-
-	slog.Info("Server exited")
+	return mux
 }
