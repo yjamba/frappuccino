@@ -48,8 +48,7 @@ func (s *orderService) CreateOrder(ctx context.Context, order models.Order) (*mo
 		order.SpecialInstructions = make(map[string]interface{})
 	}
 
-	// TODO: Calculate total amount based on menu items (Person 2 dependency)
-	// For now, use the provided total amount or calculate basic total
+	// Calculate total amount based on menu items 
 	if order.TotalAmount == 0 && len(order.Items) > 0 {
 		var total float64
 		for _, item := range order.Items {

@@ -71,11 +71,11 @@ func (h *menuRepository) CreateMenuItem(ctx context.Context, menuItem *models.Me
 }
 
 func (h *menuRepository) GetMenuItems(ctx context.Context) ([]*models.MenuItem, error) {
-	quary := `
+	query := `
 		SELECT id, name, description, price, category, is_available, customization_options, allergens, created_at, updated_at
 		FROM menu_items
 	`
-	rows, err := h.db.Query(quary)
+	rows, err := h.db.Query(query)
 	if err != nil {
 		return nil, fmt.Errorf("error")
 	}
@@ -129,7 +129,7 @@ func (h *menuRepository) GetMenuItem(ctx context.Context, id int64) (*models.Men
 		if err == sql.ErrNoRows {
 			return nil, nil
 		}
-		return nil, fmt.Errorf("quary error : %w", err)
+		return nil, fmt.Errorf("query error : %w", err)
 	}
 	return &item, nil
 }

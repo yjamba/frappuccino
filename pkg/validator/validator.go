@@ -116,11 +116,9 @@ func ValidateOrderStatus(status models.OrderStatus) error {
 	}
 }
 
-// ValidateMenuItem validates a menu item (Person 2 responsibility, included for completeness)
+// ValidateMenuItem validates a menu item 
 func ValidateMenuItem(item models.MenuItem) error {
-	// TODO: Implement when Person 2 work begins
-	// Basic validation for now
-	if strings.TrimSpace(item.Name) == "" {
+		if strings.TrimSpace(item.Name) == "" {
 		return fmt.Errorf("menu item name is required")
 	}
 
@@ -131,10 +129,8 @@ func ValidateMenuItem(item models.MenuItem) error {
 	return nil
 }
 
-// ValidateInventoryItem validates an inventory item (Person 2 responsibility, included for completeness)
+// ValidateInventoryItem validates an inventory item 
 func ValidateInventoryItem(item models.InventoryItem) error {
-	// TODO: Implement when Person 2 work begins
-	// Basic validation for now
 	if strings.TrimSpace(item.Name) == "" {
 		return fmt.Errorf("inventory item name is required")
 	}

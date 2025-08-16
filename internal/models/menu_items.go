@@ -145,18 +145,6 @@ func (a *Allergens) Scan(value interface{}) error {
 	return nil
 }
 
-// Helper functions
-func joinStrings(slice []string, sep string) string {
-	if len(slice) == 0 {
-		return ""
-	}
-	result := slice[0]
-	for i := 1; i < len(slice); i++ {
-		result += sep + slice[i]
-	}
-	return result
-}
-
 // Helper methods for Allergens
 func (a Allergens) Contains(allergen string) bool {
 	for _, item := range a {
