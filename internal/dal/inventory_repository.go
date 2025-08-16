@@ -14,7 +14,7 @@ type InventoryRepository interface {
 	GetInventoryItem(ctx context.Context, id int) (*models.InventoryItem, error)
 	UpdateInventoryItem(ctx context.Context, inventoryItem *models.InventoryItem) error
 	DeleteInventoryItem(ctx context.Context, id int) error
-	GetLeftOvers(ctx context.Context) ([]models.InventoryItem, error)
+	GetLeftOvers(ctx context.Context, sortBy string, page, pageSize int) ([]models.LeftoverItem, int, error)
 }
 
 type inventoryRepository struct {
@@ -159,41 +159,52 @@ func (h *inventoryRepository) DeleteInventoryItem(ctx context.Context, id int) e
 	}
 	return nil
 }
-func (h *inventoryRepository) GetLeftOvers(ctx context.Context) ([]models.InventoryItem, error) {
-	query := `
-		SELECT ingredient_id, name, quantity, unit, minimum_stock, cost_per_unit, last_updated
+func (r *inventoryRepository) GetLeftOvers(ctx context.Context, sortBy string, page, pageSize int) ([]models.LeftoverItem, int, error) {
+	validSortColumns := map[string]string{
+		"price":    "cost_per_unit",
+		"quantity": "quantity",
+	}
+
+	sortColumn, ok := validSortColumns[sortBy]
+	if !ok {
+		sortColumn = "name"
+	}
+
+	offset := (page - 1) * pageSize
+
+	// считаем общее количество
+	var totalRecords int
+	countQuery := `SELECT COUNT(*) FROM inventory WHERE quantity <= minimum_stock`
+	if err := r.db.QueryRowContext(ctx, countQuery).Scan(&totalRecords); err != nil {
+		return nil, 0, fmt.Errorf("failed to count leftovers: %w", err)
+	}
+
+	// основной запрос
+	query := fmt.Sprintf(`
+		SELECT name, quantity, cost_per_unit
 		FROM inventory
 		WHERE quantity <= minimum_stock
-	`
-	rows, err := h.db.QueryContext(ctx, query)
+		ORDER BY %s ASC
+		LIMIT $1 OFFSET $2`, sortColumn)
+
+	rows, err := r.db.QueryContext(ctx, query, pageSize, offset)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query leftovers: %w", err)
+		return nil, 0, fmt.Errorf("failed to query leftovers: %w", err)
 	}
 	defer rows.Close()
 
-	var items []models.InventoryItem
+	var items []models.LeftoverItem
 	for rows.Next() {
-		var item models.InventoryItem
-		var unit string
-
-		if err := rows.Scan(
-			&item.IngredientID,
-			&item.Name,
-			&item.Quantity,
-			&unit,
-			&item.MinimumStock,
-			&item.CostPerUnit,
-			&item.LastUpdated,
-		); err != nil {
-			return nil, fmt.Errorf("scan error: %w", err)
+		var item models.LeftoverItem
+		if err := rows.Scan(&item.Name, &item.Quantity, &item.Price); err != nil {
+			return nil, 0, fmt.Errorf("scan error: %w", err)
 		}
-
-		item.Unit = models.UnitType(unit)
 		items = append(items, item)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("row iteration error: %w", err)
+		return nil, 0, fmt.Errorf("row iteration error: %w", err)
 	}
-	return items, nil
+
+	return items, totalRecords, nil
 }

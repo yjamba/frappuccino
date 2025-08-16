@@ -13,7 +13,7 @@ type InventoryRepository interface {
 	GetInventoryItem(ctx context.Context, id int) (*models.InventoryItem, error)
 	UpdateInventoryItem(ctx context.Context, item *models.InventoryItem) error
 	DeleteInventoryItem(ctx context.Context, id int) error
-	GetLeftOvers(ctx context.Context) ([]models.InventoryItem, error)
+	GetLeftOvers(ctx context.Context, sortBy string, page, pageSize int) ([]models.LeftoverItem, int, error)
 }
 
 // InventoryService — интерфейс сервисного слоя
@@ -23,7 +23,7 @@ type InventoryService interface {
 	GetInventoryItem(ctx context.Context, id int) (*models.InventoryItem, error)
 	UpdateInventoryItem(ctx context.Context, id int, name string, unit models.UnitType, quantity float64) (*models.InventoryItem, error)
 	DeleteInventoryItem(ctx context.Context, id int) error
-	GetLeftOvers(ctx context.Context) ([]models.InventoryItem, error)
+	GetLeftOvers(ctx context.Context, sortBy string, page, pageSize int) (*models.PaginatedLeftovers, error)
 }
 
 type inventoryService struct {
@@ -85,6 +85,29 @@ func (s *inventoryService) DeleteInventoryItem(ctx context.Context, id int) erro
 	return s.repo.DeleteInventoryItem(ctx, id)
 }
 
-func (s *inventoryService) GetLeftOvers(ctx context.Context) ([]models.InventoryItem, error) {
-	return s.repo.GetLeftOvers(ctx)
+func (s *inventoryService) GetLeftOvers(ctx context.Context, sortBy string, page, pageSize int) (*models.PaginatedLeftovers, error) {
+	if page < 1 {
+		page = 1
+	}
+	if pageSize <= 0 {
+		pageSize = 10
+	}
+
+	items, total, err := s.repo.GetLeftOvers(ctx, sortBy, page, pageSize)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get leftovers: %w", err)
+	}
+
+	totalPages := (total + pageSize - 1) / pageSize
+	hasNextPage := page < totalPages
+
+	result := &models.PaginatedLeftovers{
+		CurrentPage: page,
+		HasNextPage: hasNextPage,
+		PageSize:    pageSize,
+		TotalPages:  totalPages,
+		Data:        items,
+	}
+
+	return result, nil
 }

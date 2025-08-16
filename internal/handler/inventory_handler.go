@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"frappuccino/internal/models"
 	"frappuccino/internal/service"
+	"frappuccino/pkg/logger"
 	"net/http"
 	"strconv"
 )
@@ -133,14 +134,41 @@ func (h *InventoryHandler) DeleteInventoryItem(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// GET /inventory/getLeftOvers
 func (h *InventoryHandler) GetLeftOvers(w http.ResponseWriter, r *http.Request) {
-	items, err := h.inventoryService.GetLeftOvers(r.Context())
+	ctx := r.Context()
+
+	// query params
+	sortBy := r.URL.Query().Get("sortBy")
+	pageStr := r.URL.Query().Get("page")
+	pageSizeStr := r.URL.Query().Get("pageSize")
+
+	// defaults
+	page := 1
+	pageSize := 10
+
+	if pageStr != "" {
+		if p, err := strconv.Atoi(pageStr); err == nil && p > 0 {
+			page = p
+		}
+	}
+	if pageSizeStr != "" {
+		if ps, err := strconv.Atoi(pageSizeStr); err == nil && ps > 0 {
+			pageSize = ps
+		}
+	}
+	logger.Debug("[GetLeftOvers] query params: sortBy=%s page=%d pageSize=%d", sortBy, page, pageSize)
+	// сервис возвращает уже готовую структуру с пагинацией
+	result, err := h.inventoryService.GetLeftOvers(ctx, sortBy, page, pageSize)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
+	// если Data nil — заменяем на пустой массив
+	if result.Data == nil {
+		result.Data = []models.LeftoverItem{}
+	}
+
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(items)
+	_ = json.NewEncoder(w).Encode(result)
 }
