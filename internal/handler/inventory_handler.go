@@ -2,12 +2,11 @@ package handler
 
 import (
 	"encoding/json"
-	"net/http"
-	"strconv"
-
 	"frappuccino/internal/models"
 	"frappuccino/internal/service"
 	"frappuccino/pkg/logger"
+	"net/http"
+	"strconv"
 )
 
 type InventoryHandler struct {
@@ -148,16 +147,37 @@ func (h *InventoryHandler) GetLeftOvers(w http.ResponseWriter, r *http.Request) 
 	pageSize := 10
 
 	if pageStr != "" {
-		if p, err := strconv.Atoi(pageStr); err == nil && p > 0 {
-			page = p
+		p, err := strconv.Atoi(pageStr)
+		if err != nil {
+			writeErrorResponse(w, http.StatusBadRequest, "Invalid page number")
+			return
 		}
+		if p < 1 {
+			writeErrorResponse(w, http.StatusBadRequest, "Page cannot be less than 1")
+			return
+		}
+		page = p
 	}
+
 	if pageSizeStr != "" {
-		if ps, err := strconv.Atoi(pageSizeStr); err == nil && ps > 0 {
-			pageSize = ps
+		ps, err := strconv.Atoi(pageSizeStr)
+		if err != nil {
+			writeErrorResponse(w, http.StatusBadRequest, "Invalid page size")
+			return
 		}
+		if ps < 1 {
+			writeErrorResponse(w, http.StatusBadRequest, "Page size cannot be less than 1")
+			return
+		}
+		if ps > 100 {
+			writeErrorResponse(w, http.StatusBadRequest, "Page size cannot be over 100")
+			return
+		}
+		pageSize = ps
 	}
+
 	logger.Debug("[GetLeftOvers] query params: sortBy=%s page=%d pageSize=%d", sortBy, page, pageSize)
+
 	// сервис возвращает уже готовую структуру с пагинацией
 	result, err := h.inventoryService.GetLeftOvers(ctx, sortBy, page, pageSize)
 	if err != nil {

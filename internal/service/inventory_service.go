@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-
 	"frappuccino/internal/models"
 )
 
@@ -87,14 +86,6 @@ func (s *inventoryService) DeleteInventoryItem(ctx context.Context, id int) erro
 }
 
 func (s *inventoryService) GetLeftOvers(ctx context.Context, sortBy string, page, pageSize int) (*models.PaginatedLeftovers, error) {
-	// Validate parameters
-	if page < 1 {
-		return nil, fmt.Errorf("page must be greater than 0")
-	}
-	if pageSize < 1 || pageSize > 100 {
-		return nil, fmt.Errorf("pageSize must be between 1 and 100")
-	}
-
 	// Get leftovers data and total count from repository
 	items, totalCount, err := s.repo.GetLeftOvers(ctx, sortBy, page, pageSize)
 	if err != nil {

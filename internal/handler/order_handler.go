@@ -3,14 +3,13 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"frappuccino/internal/models"
+	"frappuccino/internal/service"
+	"frappuccino/pkg/validator"
 	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
-
-	"frappuccino/internal/models"
-	"frappuccino/internal/service"
-	"frappuccino/pkg/validator"
 )
 
 type OrderHandler struct {
@@ -221,7 +220,11 @@ func writeErrorResponse(w http.ResponseWriter, statusCode int, message string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusCode)
 
-	errorResponse := map[string]string{"error": message}
+	errorResponse := map[string]interface{}{
+		"status code": statusCode,
+		"error":       message,
+	}
+
 	if err := json.NewEncoder(w).Encode(errorResponse); err != nil {
 		slog.Error("Failed to encode error response", "error", err)
 	}
