@@ -46,7 +46,12 @@ func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	createdOrder, err := h.orderService.CreateOrder(ctx, order)
 	if err != nil {
 		slog.Error("Failed to create order", "error", err)
-		writeErrorResponse(w, http.StatusInternalServerError, "Failed to create order")
+		// Check if it's a business logic error (e.g., insufficient inventory)
+		if isBusinessLogicError(err) {
+			writeErrorResponse(w, http.StatusBadRequest, err.Error())
+		} else {
+			writeErrorResponse(w, http.StatusBadRequest, "Failed to create order")
+		}
 		return
 	}
 
@@ -62,7 +67,7 @@ func (h *OrderHandler) GetOrders(w http.ResponseWriter, r *http.Request) {
 	orders, err := h.orderService.GetAllOrders(ctx)
 	if err != nil {
 		slog.Error("Failed to get orders", "error", err)
-		writeErrorResponse(w, http.StatusInternalServerError, "Failed to retrieve orders")
+		writeErrorResponse(w, http.StatusBadRequest, "Failed to retrieve orders")
 		return
 	}
 
@@ -85,7 +90,12 @@ func (h *OrderHandler) GetOrder(w http.ResponseWriter, r *http.Request) {
 	order, err := h.orderService.GetOrderByID(ctx, id)
 	if err != nil {
 		slog.Error("Failed to get order", "order_id", id, "error", err)
-		writeErrorResponse(w, http.StatusNotFound, "Order not found")
+		// Check if it's a "not found" error
+		if isNotFoundError(err) {
+			writeErrorResponse(w, http.StatusNotFound, "Order not found")
+		} else {
+			writeErrorResponse(w, http.StatusBadRequest, "Failed to retrieve order")
+		}
 		return
 	}
 
@@ -125,10 +135,12 @@ func (h *OrderHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
 	err = h.orderService.UpdateOrder(ctx, order)
 	if err != nil {
 		slog.Error("Failed to update order", "order_id", id, "error", err)
-		if err.Error() == "order not found" {
+		if isNotFoundError(err) {
 			writeErrorResponse(w, http.StatusNotFound, "Order not found")
+		} else if isBusinessLogicError(err) {
+			writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		} else {
-			writeErrorResponse(w, http.StatusInternalServerError, "Failed to update order")
+			writeErrorResponse(w, http.StatusBadRequest, "Failed to update order")
 		}
 		return
 	}
@@ -153,10 +165,10 @@ func (h *OrderHandler) DeleteOrder(w http.ResponseWriter, r *http.Request) {
 	err = h.orderService.DeleteOrder(ctx, id)
 	if err != nil {
 		slog.Error("Failed to delete order", "order_id", id, "error", err)
-		if err.Error() == "order not found" {
+		if isNotFoundError(err) {
 			writeErrorResponse(w, http.StatusNotFound, "Order not found")
 		} else {
-			writeErrorResponse(w, http.StatusInternalServerError, "Failed to delete order")
+			writeErrorResponse(w, http.StatusBadRequest, "Failed to delete order")
 		}
 		return
 	}
@@ -181,10 +193,12 @@ func (h *OrderHandler) CloseOrder(w http.ResponseWriter, r *http.Request) {
 	err = h.orderService.CloseOrder(ctx, id)
 	if err != nil {
 		slog.Error("Failed to close order", "order_id", id, "error", err)
-		if err.Error() == "order not found" {
+		if isNotFoundError(err) {
 			writeErrorResponse(w, http.StatusNotFound, "Order not found")
-		} else {
+		} else if isBusinessLogicError(err) {
 			writeErrorResponse(w, http.StatusBadRequest, err.Error())
+		} else {
+			writeErrorResponse(w, http.StatusBadRequest, "Failed to close order")
 		}
 		return
 	}
@@ -211,4 +225,26 @@ func writeErrorResponse(w http.ResponseWriter, statusCode int, message string) {
 	if err := json.NewEncoder(w).Encode(errorResponse); err != nil {
 		slog.Error("Failed to encode error response", "error", err)
 	}
+}
+
+// Helper functions to determine error types
+func isNotFoundError(err error) bool {
+	if err == nil {
+		return false
+	}
+	errMsg := err.Error()
+	return errMsg == "order not found" ||
+		errMsg == "no rows in result set" ||
+		errMsg == "sql: no rows in result set"
+}
+
+func isBusinessLogicError(err error) bool {
+	if err == nil {
+		return false
+	}
+	errMsg := err.Error()
+	return errMsg == "insufficient inventory" ||
+		errMsg == "order already closed" ||
+		errMsg == "invalid order status" ||
+		errMsg == "cannot modify completed order"
 }
