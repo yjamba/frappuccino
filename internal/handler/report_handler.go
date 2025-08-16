@@ -31,7 +31,7 @@ func (h *ReportHandler) GetTotalSales(w http.ResponseWriter, r *http.Request) {
 	response, err := h.reportService.GetTotalSales(ctx)
 	if err != nil {
 		slog.Error("Failed to get total sales", "error", err)
-		writeErrorResponse(w, http.StatusInternalServerError, "Failed to retrieve total sales")
+		writeErrorResponse(w, http.StatusBadRequest, "Failed to retrieve total sales")
 		return
 	}
 
@@ -47,7 +47,7 @@ func (h *ReportHandler) GetPopularItems(w http.ResponseWriter, r *http.Request) 
 	response, err := h.reportService.GetPopularItems(ctx)
 	if err != nil {
 		slog.Error("Failed to get popular items", "error", err)
-		writeErrorResponse(w, http.StatusInternalServerError, "Failed to retrieve popular items")
+		writeErrorResponse(w, http.StatusBadRequest, "Failed to retrieve popular items")
 		return
 	}
 
