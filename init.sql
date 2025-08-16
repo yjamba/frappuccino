@@ -104,8 +104,6 @@ CREATE INDEX idx_menu_items_available ON menu_items(is_available);
 -- Full-text search index
 CREATE INDEX idx_menu_items_search ON menu_items USING GIN(to_tsvector('english', name || ' ' || description));
 
--- trigget endexes needed?
-
 -- Mock Data 
 
 -- Inventory items

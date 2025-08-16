@@ -22,7 +22,6 @@ type OrderRepository interface {
 	CloseOrder(ctx context.Context, id int) error
 	GetOrderItems(ctx context.Context, orderID int) ([]models.OrderItem, error)
 	AddOrderStatusHistory(ctx context.Context, tx *sql.Tx, orderID int, status models.OrderStatus, notes *string) error
-	// Person 2 methods (included for interface completeness)
 	GetNumberOfOrderedItems(ctx context.Context, startDate, endDate *string) (map[string]int, error)
 	ProcessBatchOrders(ctx context.Context, requests []models.OrderRequest) (*models.BatchOrderResponse, error)
 }

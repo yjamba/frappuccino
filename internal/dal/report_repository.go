@@ -116,7 +116,7 @@ func (r *reportRepository) GetOrderedItemsByPeriod(ctx context.Context, period, 
 		// Default to current year if not provided
 		yearStr := year
 		if yearStr == "" {
-			yearStr = "2024" // You might want to use current year
+			yearStr = "2025"
 		}
 
 		query = `
