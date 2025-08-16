@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+
 	"frappuccino/internal/models"
 )
 
@@ -86,22 +87,26 @@ func (s *inventoryService) DeleteInventoryItem(ctx context.Context, id int) erro
 }
 
 func (s *inventoryService) GetLeftOvers(ctx context.Context, sortBy string, page, pageSize int) (*models.PaginatedLeftovers, error) {
+	// Validate parameters
 	if page < 1 {
-		page = 1
+		return nil, fmt.Errorf("page must be greater than 0")
 	}
-	if pageSize <= 0 {
-		pageSize = 10
+	if pageSize < 1 || pageSize > 100 {
+		return nil, fmt.Errorf("pageSize must be between 1 and 100")
 	}
 
-	items, total, err := s.repo.GetLeftOvers(ctx, sortBy, page, pageSize)
+	// Get leftovers data and total count from repository
+	items, totalCount, err := s.repo.GetLeftOvers(ctx, sortBy, page, pageSize)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get leftovers: %w", err)
 	}
 
-	totalPages := (total + pageSize - 1) / pageSize
+	// Calculate pagination metadata
+	totalPages := (totalCount + pageSize - 1) / pageSize // Ceiling division
 	hasNextPage := page < totalPages
 
-	result := &models.PaginatedLeftovers{
+	// Create response structure
+	response := &models.PaginatedLeftovers{
 		CurrentPage: page,
 		HasNextPage: hasNextPage,
 		PageSize:    pageSize,
@@ -109,5 +114,10 @@ func (s *inventoryService) GetLeftOvers(ctx context.Context, sortBy string, page
 		Data:        items,
 	}
 
-	return result, nil
+	// Ensure Data is never nil
+	if response.Data == nil {
+		response.Data = []models.LeftoverItem{}
+	}
+
+	return response, nil
 }

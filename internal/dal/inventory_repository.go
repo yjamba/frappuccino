@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+
 	"frappuccino/internal/db"
 	"frappuccino/internal/models"
 )
@@ -159,45 +160,55 @@ func (h *inventoryRepository) DeleteInventoryItem(ctx context.Context, id int) e
 	}
 	return nil
 }
-func (r *inventoryRepository) GetLeftOvers(ctx context.Context, sortBy string, page, pageSize int) ([]models.LeftoverItem, int, error) {
-	validSortColumns := map[string]string{
-		"price":    "cost_per_unit",
-		"quantity": "quantity",
-	}
 
-	sortColumn, ok := validSortColumns[sortBy]
-	if !ok {
-		sortColumn = "name"
-	}
-
+func (h *inventoryRepository) GetLeftOvers(ctx context.Context, sortBy string, page, pageSize int) ([]models.LeftoverItem, int, error) {
+	// Calculate offset
 	offset := (page - 1) * pageSize
 
-	// считаем общее количество
-	var totalRecords int
-	countQuery := `SELECT COUNT(*) FROM inventory WHERE quantity <= minimum_stock`
-	if err := r.db.QueryRowContext(ctx, countQuery).Scan(&totalRecords); err != nil {
-		return nil, 0, fmt.Errorf("failed to count leftovers: %w", err)
+	// Validate sortBy parameter
+	orderByClause := "name" // default sorting
+	switch sortBy {
+	case "price":
+		orderByClause = "cost_per_unit"
+	case "quantity":
+		orderByClause = "quantity"
+	case "name", "":
+		orderByClause = "name" // default
+	default:
+		return nil, 0, fmt.Errorf("invalid sortBy parameter: %s. Valid options: price, quantity, name", sortBy)
 	}
 
-	// основной запрос
+	// First, get the total count for pagination metadata
+	countQuery := `SELECT COUNT(*) FROM inventory`
+	var totalCount int
+	err := h.db.QueryRowContext(ctx, countQuery).Scan(&totalCount)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to count inventory items: %w", err)
+	}
+
+	// Get the paginated data
 	query := fmt.Sprintf(`
 		SELECT name, quantity, cost_per_unit
 		FROM inventory
-		WHERE quantity <= minimum_stock
-		ORDER BY %s ASC
-		LIMIT $1 OFFSET $2`, sortColumn)
+		ORDER BY %s
+		LIMIT $1 OFFSET $2
+	`, orderByClause)
 
-	rows, err := r.db.QueryContext(ctx, query, pageSize, offset)
+	rows, err := h.db.QueryContext(ctx, query, pageSize, offset)
 	if err != nil {
-		return nil, 0, fmt.Errorf("failed to query leftovers: %w", err)
+		return nil, 0, fmt.Errorf("failed to query inventory items: %w", err)
 	}
 	defer rows.Close()
 
 	var items []models.LeftoverItem
 	for rows.Next() {
 		var item models.LeftoverItem
-		if err := rows.Scan(&item.Name, &item.Quantity, &item.Price); err != nil {
-			return nil, 0, fmt.Errorf("scan error: %w", err)
+		if err := rows.Scan(
+			&item.Name,
+			&item.Quantity,
+			&item.Price,
+		); err != nil {
+			return nil, 0, fmt.Errorf("failed to scan inventory item: %w", err)
 		}
 		items = append(items, item)
 	}
@@ -206,5 +217,5 @@ func (r *inventoryRepository) GetLeftOvers(ctx context.Context, sortBy string, p
 		return nil, 0, fmt.Errorf("row iteration error: %w", err)
 	}
 
-	return items, totalRecords, nil
+	return items, totalCount, nil
 }

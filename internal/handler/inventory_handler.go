@@ -2,11 +2,12 @@ package handler
 
 import (
 	"encoding/json"
+	"net/http"
+	"strconv"
+
 	"frappuccino/internal/models"
 	"frappuccino/internal/service"
 	"frappuccino/pkg/logger"
-	"net/http"
-	"strconv"
 )
 
 type InventoryHandler struct {
