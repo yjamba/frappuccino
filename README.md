@@ -1,79 +1,209 @@
-# frappuccino
+# Frappuccino 
 
+#### zhyechsha, kazhaiymb
+
+A coffee shop management system built with Go and PostgreSQL. This project is a modernized version of the hot-coffee project, migrated from JSON-based storage to a robust PostgreSQL database.
+
+## Architecture
+
+The project follows a clean layered architecture:
+
+```
 frappuccino/
-
 ├── cmd/
-
-│   └── main.go                     # Entry point (Person 1)
-
+│   └── main.go                     # Application entry point
 ├── internal/
-
+│   └── dal/                 # Data access layer
+│       ├── order_repository.go     # Order data access
+│       ├── menu_repository.go      # Menu data access
+│       ├── inventory_repository.go # Inventory data access
+│       └── report_repository.go    # Reporting data access
 │   ├── db/                         # Database layer
-
-│   │   ├── connection.go           # Database connection
-
+│   │   ├── connection.go           # Database connection setup
 │   │   └── transaction.go          # Transaction management
+│   ├── handler/                    # HTTP request handlers
+│   │   ├── order_handler.go        # Order management endpoints
+│   │   ├── menu_handler.go         # Menu item endpoints
+│   │   ├── inventory_handler.go    # Inventory management
+│   │   ├── report_handler.go       # Analytics and reporting
+│   │   └── batch_handler.go        # Batch processing
+│   ├── models/                     # Data models
+│   │   ├── order.go                # Order-related models
+│   │   ├── menu_item.go            # Menu item models
+│   │   ├── inventory.go            # Inventory models
+│   │   └── reports.go              # Report response models
+│   ├── routes/ 
+│   │   └── routes.go 
+│   ├── service/                    # Business logic layer
+│   │   ├── order_service.go        # Order business logic
+│   │   ├── menu_service.go         # Menu business logic
+│   │   ├── inventory_service.go    # Inventory business logic
+│   │   ├── report_service.go       # Reporting logic
+│   │   └── search_service.go       # Search functionality
+├── pkg/                            # Shared utilities
+│   ├── logger/                     # Logging configuration
+│   │   ├── colors.go        
+│   │   ├── logger.go         
+│   │   ├── prettyHandler.go    
+│   └── validator/                  # Input validation
+│       └── validator.go
+├── ERD.png                         # Entity Relationship Diagram
+├── Dockerfile                      # Docker container configuration
+├── docker-compose.yml              # Multi-container setup
+├── init.sql                        # Database schema and seed data
+├── go.mod                          # Go module dependencies
+├── go.sum      
+└── README.md                    
+```
 
-│   ├── handler/                    # HTTP handlers
+## Quick Start
 
-│   │   ├── order_handler.go        # Person 1
+### Prerequisites
 
-│   │   ├── menu_handler.go         # Person 2
+- Docker and Docker Compose
+- Go 1.21+ (for development)
 
-│   │   ├── inventory_handler.go    # Person 2
+### Running the Application
 
-│   │   ├── report_handler.go       # Person 2
+1. Clone the repository
+2. Navigate to the project root
+3. Start the application:
 
-│   │   └── batch_handler.go        # Person 2
+```bash
+docker compose up
+```
 
-│   ├── service/                    # Business logic
+The API will be available at `http://localhost:8080`
 
-│   │   ├── order_service.go        # Person 1
+### Database Connection Details
 
-│   │   ├── menu_service.go         # Person 2
+- **Host**: db (within Docker network)
+- **Port**: 5432
+- **User**: latte
+- **Password**: latte
+- **Database**: frappuccino
 
-│   │   ├── inventory_service.go    # Person 2
+## Database Schema
 
-│   │   ├── report_service.go       # Person 2
+The application uses PostgreSQL with advanced features:
 
-│   │   └── search_service.go       # Person 2
+### Tables
 
-│   └── repository/                 # Data access
+- **orders** - Main order information with timestamps
+- **order_items** - Individual items within orders
+- **menu_items** - Available products with JSONB attributes
+- **menu_item_ingredients** - Recipe management
+- **inventory** - Stock tracking with various units
+- **order_status_history** - Order lifecycle tracking
+- **price_history** - Historical pricing data
+- **inventory_transactions** - Stock movement records
 
-│       ├── interfaces.go           # Person 1 - Repository interfaces
+### Advanced PostgreSQL Features Used
 
-│       ├── order_repository.go     # Person 1
+- **JSONB** - Flexible menu item attributes and customizations
+- **Arrays** - Tags, categories, and allergen information
+- **ENUMs** - Order status, units, payment methods
+- **Timestamps with timezone** - Proper time tracking
+- **Full-text search** - Advanced search capabilities
+- **Indexes** - Optimized query performance
 
-│       ├── menu_repository.go      # Person 2
+## API Endpoints
 
-│       ├── inventory_repository.go # Person 2
+### Orders Management
 
-│       └── report_repository.go    # Person 2
+- `POST /orders` - Create a new order
+- `GET /orders` - Get all orders
+- `GET /orders/{id}` - Get specific order
+- `PUT /orders/{id}` - Update order
+- `DELETE /orders/{id}` - Delete order
+- `POST /orders/{id}/close` - Close order
 
-├── models/                         # Data models (Person 1)
+### Menu Management
 
-│   ├── order.go                    # Enhanced with DB fields
+- `POST /menu` - Add menu item
+- `GET /menu` - Get all menu items
+- `GET /menu/{id}` - Get specific menu item
+- `PUT /menu/{id}` - Update menu item
+- `DELETE /menu/{id}` - Delete menu item
 
-│   ├── menu_item.go               # Enhanced with DB fields
+### Inventory Management
 
-│   ├── inventory.go               # Enhanced with DB fields
+- `POST /inventory` - Add inventory item
+- `GET /inventory` - Get all inventory
+- `GET /inventory/{id}` - Get specific item
+- `PUT /inventory/{id}` - Update inventory
+- `DELETE /inventory/{id}` - Delete inventory item
+- `GET /inventory/getLeftOvers` - Get leftovers with pagination
 
-│   └── reports.go                 # New report models
+### Reports & Analytics
 
-├── pkg/                           # Utilities
+- `GET /reports/total-sales` - Total sales amount
+- `GET /reports/popular-items` - Most popular menu items
+- `GET /reports/search` - Full-text search across system
+- `GET /reports/orderedItemsByPeriod` - Time-based analytics
 
-│   ├── logger/                    # Logging setup (Person 1)
+### Batch Operations
 
-│   └── validator/                 # Input validation (Person 1)
+- `POST /orders/batch-process` - Process multiple orders atomically
+- `GET /orders/numberOfOrderedItems` - Item quantity analytics
 
-├── ERD.png                        # Entity Relationship Diagram
+## Advanced Features
 
-├── Dockerfile                     # Docker configuration for the app
+### Full-Text Search
 
-├── docker-compose.yml             # SINGLE Docker Compose file (root level)
+Search across orders, menu items, and customers:
 
-├── init.sql                       # Database schema (Person 1 + Person 2)
+```
+GET /reports/search?q=chocolate&filter=menu,orders&minPrice=10
+```
 
-├── go.mod                         # Go module file
+### Time-Based Analytics
 
-└── README.md                      # Documentation
+Get order patterns by day or month:
+
+```
+GET /reports/orderedItemsByPeriod?period=day&month=october
+GET /reports/orderedItemsByPeriod?period=month&year=2025
+```
+
+### Batch Processing
+
+Process multiple orders with inventory validation:
+
+```
+POST /orders/batch-process
+```
+
+### Pagination & Sorting
+
+Get inventory leftovers with advanced options:
+
+```
+GET /inventory/getLeftOvers?sortBy=quantity&page=1&pageSize=10
+```
+
+## Testing
+
+The database includes comprehensive mock data:
+- 10+ menu items across different categories
+- 20+ inventory items with various quantities
+- 30+ orders in different statuses
+- Historical price and inventory data
+
+## Development
+
+### Code Standards
+
+- Code must follow [gofumpt](https://github.com/mvdan/gofumpt) formatting
+- Only built-in packages allowed (except PostgreSQL driver)
+- Proper error handling and logging throughout
+
+### Database Design
+
+- ERD-first approach for schema design
+- Proper normalization and relationships
+- Strategic use of PostgreSQL advanced features
+- Performance optimization through indexing
+
+
+---

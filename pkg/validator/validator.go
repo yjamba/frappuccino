@@ -116,9 +116,9 @@ func ValidateOrderStatus(status models.OrderStatus) error {
 	}
 }
 
-// ValidateMenuItem validates a menu item 
+// ValidateMenuItem validates a menu item
 func ValidateMenuItem(item models.MenuItem) error {
-		if strings.TrimSpace(item.Name) == "" {
+	if strings.TrimSpace(item.Name) == "" {
 		return fmt.Errorf("menu item name is required")
 	}
 
@@ -129,7 +129,7 @@ func ValidateMenuItem(item models.MenuItem) error {
 	return nil
 }
 
-// ValidateInventoryItem validates an inventory item 
+// ValidateInventoryItem validates an inventory item
 func ValidateInventoryItem(item models.InventoryItem) error {
 	if strings.TrimSpace(item.Name) == "" {
 		return fmt.Errorf("inventory item name is required")
