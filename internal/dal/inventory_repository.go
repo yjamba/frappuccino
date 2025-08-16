@@ -174,17 +174,21 @@ func (h *inventoryRepository) GetLeftOvers(ctx context.Context) ([]models.Invent
 	var items []models.InventoryItem
 	for rows.Next() {
 		var item models.InventoryItem
+		var unit string
+
 		if err := rows.Scan(
 			&item.IngredientID,
 			&item.Name,
 			&item.Quantity,
-			&item.Unit,
+			&unit,
 			&item.MinimumStock,
 			&item.CostPerUnit,
 			&item.LastUpdated,
 		); err != nil {
 			return nil, fmt.Errorf("scan error: %w", err)
 		}
+
+		item.Unit = models.UnitType(unit)
 		items = append(items, item)
 	}
 
