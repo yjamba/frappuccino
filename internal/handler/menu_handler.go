@@ -18,6 +18,7 @@ func NewMenuHandler(menuService service.MenuService) *MenuHandler {
 	return &MenuHandler{menuService: menuService}
 }
 
+// POST /menu
 func (h *MenuHandler) CreateMenuItem(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name        string              `json:"name"`
@@ -40,7 +41,6 @@ func (h *MenuHandler) CreateMenuItem(w http.ResponseWriter, r *http.Request) {
 		writeErrorResponse(w, http.StatusBadRequest, "Menu item name is required")
 		return
 	}
-
 	if req.Price < 0 {
 		writeErrorResponse(w, http.StatusBadRequest, "Price cannot be negative")
 		return
@@ -61,7 +61,7 @@ func (h *MenuHandler) CreateMenuItem(w http.ResponseWriter, r *http.Request) {
 		if isBusinessLogicError(err) {
 			writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		} else {
-			writeErrorResponse(w, http.StatusBadRequest, "Failed to create menu item")
+			writeErrorResponse(w, http.StatusInternalServerError, "Failed to create menu item")
 		}
 		return
 	}
@@ -70,6 +70,7 @@ func (h *MenuHandler) CreateMenuItem(w http.ResponseWriter, r *http.Request) {
 	slog.Info("Menu item created successfully", "item_id", item.ID)
 }
 
+// GET /menu/{id}
 func (h *MenuHandler) GetMenuItem(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
@@ -85,11 +86,10 @@ func (h *MenuHandler) GetMenuItem(w http.ResponseWriter, r *http.Request) {
 		if isNotFoundError(err) {
 			writeErrorResponse(w, http.StatusNotFound, "Menu item not found")
 		} else {
-			writeErrorResponse(w, http.StatusBadRequest, "Failed to retrieve menu item")
+			writeErrorResponse(w, http.StatusInternalServerError, "Failed to retrieve menu item")
 		}
 		return
 	}
-
 	if item == nil {
 		writeErrorResponse(w, http.StatusNotFound, "Menu item not found")
 		return
@@ -98,17 +98,19 @@ func (h *MenuHandler) GetMenuItem(w http.ResponseWriter, r *http.Request) {
 	writeJSONResponse(w, http.StatusOK, item)
 }
 
+// GET /menu
 func (h *MenuHandler) GetMenuItems(w http.ResponseWriter, r *http.Request) {
 	items, err := h.menuService.GetMenuItems(r.Context())
 	if err != nil {
 		slog.Error("Failed to get menu items", "error", err)
-		writeErrorResponse(w, http.StatusBadRequest, "Failed to retrieve menu items")
+		writeErrorResponse(w, http.StatusInternalServerError, "Failed to retrieve menu items")
 		return
 	}
 
 	writeJSONResponse(w, http.StatusOK, items)
 }
 
+// PUT /menu/{id}
 func (h *MenuHandler) UpdateMenuItem(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
@@ -134,12 +136,10 @@ func (h *MenuHandler) UpdateMenuItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Basic validation
 	if req.Name == "" {
 		writeErrorResponse(w, http.StatusBadRequest, "Menu item name is required")
 		return
 	}
-
 	if req.Price < 0 {
 		writeErrorResponse(w, http.StatusBadRequest, "Price cannot be negative")
 		return
@@ -163,7 +163,7 @@ func (h *MenuHandler) UpdateMenuItem(w http.ResponseWriter, r *http.Request) {
 		} else if isBusinessLogicError(err) {
 			writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		} else {
-			writeErrorResponse(w, http.StatusBadRequest, "Failed to update menu item")
+			writeErrorResponse(w, http.StatusInternalServerError, "Failed to update menu item")
 		}
 		return
 	}
@@ -172,6 +172,7 @@ func (h *MenuHandler) UpdateMenuItem(w http.ResponseWriter, r *http.Request) {
 	slog.Info("Menu item updated successfully", "item_id", id)
 }
 
+// DELETE /menu/{id}
 func (h *MenuHandler) DeleteMenuItem(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
@@ -188,7 +189,7 @@ func (h *MenuHandler) DeleteMenuItem(w http.ResponseWriter, r *http.Request) {
 		} else if isBusinessLogicError(err) {
 			writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		} else {
-			writeErrorResponse(w, http.StatusBadRequest, "Failed to delete menu item")
+			writeErrorResponse(w, http.StatusInternalServerError, "Failed to delete menu item")
 		}
 		return
 	}
