@@ -3,11 +3,11 @@ package dal
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"strings"
 
 	"frappuccino/internal/db"
 	"frappuccino/internal/models"
+	"frappuccino/pkg/logger"
 
 	"github.com/lib/pq"
 )
@@ -42,7 +42,7 @@ func (r *reportRepository) GetTotalSales(ctx context.Context) (float64, error) {
 	var totalSales float64
 	err := r.db.QueryRowContext(ctx, query).Scan(&totalSales)
 	if err != nil {
-		slog.Error("Failed to get total sales", "error", err)
+		logger.Error("Failed to get total sales", "error", err)
 		return 0, fmt.Errorf("failed to get total sales: %w", err)
 	}
 

@@ -3,11 +3,11 @@ package service
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"strings"
 
 	"frappuccino/internal/dal"
 	"frappuccino/internal/models"
+	"frappuccino/pkg/logger"
 )
 
 // ReportService interface defines report business logic
@@ -33,7 +33,7 @@ func NewReportService(reportRepo dal.ReportRepository) ReportService {
 func (s *reportService) GetTotalSales(ctx context.Context) (*models.TotalSalesResponse, error) {
 	totalSales, err := s.reportRepo.GetTotalSales(ctx)
 	if err != nil {
-		slog.Error("Failed to get total sales", "error", err)
+		logger.Error("Failed to get total sales", "error", err)
 		return nil, fmt.Errorf("failed to get total sales: %w", err)
 	}
 
@@ -41,7 +41,7 @@ func (s *reportService) GetTotalSales(ctx context.Context) (*models.TotalSalesRe
 		TotalSales: totalSales,
 	}
 
-	slog.Info("Retrieved total sales", "amount", totalSales)
+	logger.Info("Retrieved total sales", "amount", totalSales)
 	return response, nil
 }
 
@@ -49,12 +49,12 @@ func (s *reportService) GetTotalSales(ctx context.Context) (*models.TotalSalesRe
 func (s *reportService) GetPopularItems(ctx context.Context) (*models.PopularItemsResponse, error) {
 	items, err := s.reportRepo.GetPopularItems(ctx)
 	if err != nil {
-		slog.Error("Failed to get popular items", "error", err)
+		logger.Error("Failed to get popular items", "error", err)
 		return nil, fmt.Errorf("failed to get popular items: %w", err)
 	}
 
 	response := models.PopularItemsResponse(items)
-	slog.Info("Retrieved popular items", "count", len(items))
+	logger.Info("Retrieved popular items", "count", len(items))
 	return &response, nil
 }
 
@@ -67,11 +67,11 @@ func (s *reportService) GetOrderedItemsByPeriod(ctx context.Context, period, mon
 
 	response, err := s.reportRepo.GetOrderedItemsByPeriod(ctx, period, month, year)
 	if err != nil {
-		slog.Error("Failed to get ordered items by period", "error", err, "period", period, "month", month, "year", year)
+		logger.Error("Failed to get ordered items by period", "error", err, "period", period, "month", month, "year", year)
 		return nil, fmt.Errorf("failed to get ordered items by period: %w", err)
 	}
 
-	slog.Info("Retrieved ordered items by period", "period", period, "month", month, "year", year, "count", len(response.OrderedItems))
+	logger.Info("Retrieved ordered items by period", "period", period, "month", month, "year", year, "count", len(response.OrderedItems))
 	return response, nil
 }
 
@@ -84,7 +84,7 @@ func (s *reportService) GetNumberOfOrderedItems(ctx context.Context, startDate, 
 
 	result, err := s.reportRepo.GetNumberOfOrderedItems(ctx, startDate, endDate)
 	if err != nil {
-		slog.Error("Failed to get number of ordered items", "error", err, "startDate", startDate, "endDate", endDate)
+		logger.Error("Failed to get number of ordered items", "error", err, "startDate", startDate, "endDate", endDate)
 		return nil, fmt.Errorf("failed to get number of ordered items: %w", err)
 	}
 
@@ -99,7 +99,7 @@ func (s *reportService) GetNumberOfOrderedItems(ctx context.Context, startDate, 
 		logFields = append(logFields, "endDate", *endDate)
 	}
 
-	slog.Info("Retrieved number of ordered items", logFields...)
+	logger.Info("Retrieved number of ordered items", logFields...)
 	return response, nil
 }
 

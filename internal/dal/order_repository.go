@@ -5,10 +5,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"log/slog"
 
 	"frappuccino/internal/db"
 	"frappuccino/internal/models"
+	"frappuccino/pkg/logger"
 )
 
 // OrderRepository defines methods for order data access
@@ -117,7 +117,7 @@ func (r *orderRepository) CreateWithTx(ctx context.Context, tx *sql.Tx, order mo
 		return nil, fmt.Errorf("failed to get complete order: %w", err)
 	}
 
-	slog.Info("Order created successfully", "order_id", newOrder.ID, "customer", order.CustomerName)
+	logger.Info("Order created successfully", "order_id", newOrder.ID, "customer", order.CustomerName)
 	return completeOrder, nil
 }
 
@@ -161,7 +161,7 @@ func (r *orderRepository) GetAll(ctx context.Context) ([]models.Order, error) {
 		if len(specialInstructionsJSON) > 0 {
 			err = json.Unmarshal(specialInstructionsJSON, &order.SpecialInstructions)
 			if err != nil {
-				slog.Warn("Failed to unmarshal special instructions", "order_id", order.ID)
+				logger.Warn("Failed to unmarshal special instructions", "order_id", order.ID)
 				order.SpecialInstructions = make(map[string]interface{})
 			}
 		} else {
@@ -219,7 +219,7 @@ func (r *orderRepository) Update(ctx context.Context, order models.Order) error 
 			return fmt.Errorf("order with id %d not found", order.ID)
 		}
 
-		slog.Info("Order updated successfully", "order_id", order.ID)
+		logger.Info("Order updated successfully", "order_id", order.ID)
 		return nil
 	})
 }
@@ -243,7 +243,7 @@ func (r *orderRepository) Delete(ctx context.Context, id int) error {
 			return fmt.Errorf("order with id %d not found", id)
 		}
 
-		slog.Info("Order deleted successfully", "order_id", id)
+		logger.Info("Order deleted successfully", "order_id", id)
 		return nil
 	})
 }
@@ -283,7 +283,7 @@ func (r *orderRepository) CloseOrder(ctx context.Context, id int) error {
 			return fmt.Errorf("failed to add status history: %w", err)
 		}
 
-		slog.Info("Order closed successfully", "order_id", id)
+		logger.Info("Order closed successfully", "order_id", id)
 		return nil
 	})
 }
@@ -328,7 +328,7 @@ func (r *orderRepository) GetOrderItems(ctx context.Context, orderID int) ([]mod
 		if len(customizationsJSON) > 0 {
 			err = json.Unmarshal(customizationsJSON, &item.Customizations)
 			if err != nil {
-				slog.Warn("Failed to unmarshal customizations", "order_item_id", item.ID)
+				logger.Warn("Failed to unmarshal customizations", "order_item_id", item.ID)
 				item.Customizations = make(map[string]interface{})
 			}
 		} else {
@@ -411,7 +411,7 @@ func (r *orderRepository) getOrderWithItems(ctx context.Context, queryable inter
 	if len(specialInstructionsJSON) > 0 {
 		err = json.Unmarshal(specialInstructionsJSON, &order.SpecialInstructions)
 		if err != nil {
-			slog.Warn("Failed to unmarshal special instructions", "order_id", order.ID)
+			logger.Warn("Failed to unmarshal special instructions", "order_id", order.ID)
 			order.SpecialInstructions = make(map[string]interface{})
 		}
 	} else {

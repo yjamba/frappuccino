@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"log/slog"
+	"frappuccino/pkg/logger"
 )
 
 // TransactionManager handles database transactions
@@ -42,7 +42,7 @@ func (tm *transactionManager) WithTransaction(ctx context.Context, fn func(tx *s
 	// Execute the function
 	if err := fn(tx); err != nil {
 		if rollbackErr := tm.RollbackTransaction(tx); rollbackErr != nil {
-			slog.Error("Failed to rollback transaction", "error", rollbackErr)
+			logger.Error("Failed to rollback transaction", "error", rollbackErr)
 		}
 		return err
 	}
@@ -57,7 +57,7 @@ func (tm *transactionManager) BeginTransaction(ctx context.Context) (*sql.Tx, er
 	if err != nil {
 		return nil, fmt.Errorf("failed to begin transaction: %w", err)
 	}
-	slog.Debug("Transaction started")
+	logger.Debug("Transaction started")
 	return tx, nil
 }
 
@@ -65,10 +65,10 @@ func (tm *transactionManager) BeginTransaction(ctx context.Context) (*sql.Tx, er
 func (tm *transactionManager) CommitTransaction(tx *sql.Tx) error {
 	err := tx.Commit()
 	if err != nil {
-		slog.Error("Failed to commit transaction", "error", err)
+		logger.Error("Failed to commit transaction", "error", err)
 		return fmt.Errorf("failed to commit transaction: %w", err)
 	}
-	slog.Debug("Transaction committed successfully")
+	logger.Debug("Transaction committed successfully")
 	return nil
 }
 
@@ -76,9 +76,9 @@ func (tm *transactionManager) CommitTransaction(tx *sql.Tx) error {
 func (tm *transactionManager) RollbackTransaction(tx *sql.Tx) error {
 	err := tx.Rollback()
 	if err != nil && err != sql.ErrTxDone {
-		slog.Error("Failed to rollback transaction", "error", err)
+		logger.Error("Failed to rollback transaction", "error", err)
 		return fmt.Errorf("failed to rollback transaction: %w", err)
 	}
-	slog.Debug("Transaction rolled back")
+	logger.Debug("Transaction rolled back")
 	return nil
 }

@@ -4,10 +4,10 @@ package service
 import (
 	"context"
 	"fmt"
-	"log/slog"
 
 	"frappuccino/internal/dal"
 	"frappuccino/internal/models"
+	"frappuccino/pkg/logger"
 )
 
 // OrderService interface defines order business logic
@@ -60,11 +60,11 @@ func (s *orderService) CreateOrder(ctx context.Context, order models.Order) (*mo
 	// Create order
 	createdOrder, err := s.orderRepo.Create(ctx, order)
 	if err != nil {
-		slog.Error("Failed to create order", "error", err, "customer", order.CustomerName)
+		logger.Error("Failed to create order", "error", err, "customer", order.CustomerName)
 		return nil, fmt.Errorf("failed to create order: %w", err)
 	}
 
-	slog.Info("Order created successfully", "order_id", createdOrder.ID, "customer", order.CustomerName)
+	logger.Info("Order created successfully", "order_id", createdOrder.ID, "customer", order.CustomerName)
 	return createdOrder, nil
 }
 
@@ -76,7 +76,7 @@ func (s *orderService) GetOrderByID(ctx context.Context, id int) (*models.Order,
 
 	order, err := s.orderRepo.GetByID(ctx, id)
 	if err != nil {
-		slog.Error("Failed to get order", "error", err, "order_id", id)
+		logger.Error("Failed to get order", "error", err, "order_id", id)
 		return nil, fmt.Errorf("failed to get order: %w", err)
 	}
 
@@ -87,7 +87,7 @@ func (s *orderService) GetOrderByID(ctx context.Context, id int) (*models.Order,
 func (s *orderService) GetAllOrders(ctx context.Context) ([]models.Order, error) {
 	orders, err := s.orderRepo.GetAll(ctx)
 	if err != nil {
-		slog.Error("Failed to get all orders", "error", err)
+		logger.Error("Failed to get all orders", "error", err)
 		return nil, fmt.Errorf("failed to get orders: %w", err)
 	}
 
@@ -118,11 +118,11 @@ func (s *orderService) UpdateOrder(ctx context.Context, order models.Order) erro
 
 	err = s.orderRepo.Update(ctx, order)
 	if err != nil {
-		slog.Error("Failed to update order", "error", err, "order_id", order.ID)
+		logger.Error("Failed to update order", "error", err, "order_id", order.ID)
 		return fmt.Errorf("failed to update order: %w", err)
 	}
 
-	slog.Info("Order updated successfully", "order_id", order.ID)
+	logger.Info("Order updated successfully", "order_id", order.ID)
 	return nil
 }
 
@@ -145,11 +145,11 @@ func (s *orderService) DeleteOrder(ctx context.Context, id int) error {
 
 	err = s.orderRepo.Delete(ctx, id)
 	if err != nil {
-		slog.Error("Failed to delete order", "error", err, "order_id", id)
+		logger.Error("Failed to delete order", "error", err, "order_id", id)
 		return fmt.Errorf("failed to delete order: %w", err)
 	}
 
-	slog.Info("Order deleted successfully", "order_id", id)
+	logger.Info("Order deleted successfully", "order_id", id)
 	return nil
 }
 
@@ -161,11 +161,11 @@ func (s *orderService) CloseOrder(ctx context.Context, id int) error {
 
 	err := s.orderRepo.CloseOrder(ctx, id)
 	if err != nil {
-		slog.Error("Failed to close order", "error", err, "order_id", id)
+		logger.Error("Failed to close order", "error", err, "order_id", id)
 		return fmt.Errorf("failed to close order: %w", err)
 	}
 
-	slog.Info("Order closed successfully", "order_id", id)
+	logger.Info("Order closed successfully", "order_id", id)
 	return nil
 }
 

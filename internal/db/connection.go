@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"log/slog"
+	"frappuccino/pkg/logger"
 	"os"
 	"time"
 
@@ -45,7 +45,7 @@ func NewConnection(config DBConfig) (*DB, error) {
 		return nil, fmt.Errorf("failed to ping database: %w", err)
 	}
 
-	slog.Info("Database connection established successfully")
+	logger.Info("Database connection established successfully")
 	return &DB{db}, nil
 }
 

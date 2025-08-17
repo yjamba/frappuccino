@@ -3,12 +3,12 @@ package service
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"strconv"
 	"strings"
 
 	"frappuccino/internal/dal"
 	"frappuccino/internal/models"
+	"frappuccino/pkg/logger"
 )
 
 // SearchService interface defines search business logic
@@ -40,7 +40,7 @@ func (s *searchService) SearchFullText(ctx context.Context, query, filter string
 	// Perform the search through repository
 	result, err := s.reportRepo.SearchFullText(ctx, query, normalizedFilter, minPrice, maxPrice)
 	if err != nil {
-		slog.Error("Failed to perform full-text search",
+		logger.Error("Failed to perform full-text search",
 			"error", err,
 			"query", query,
 			"filter", filter,
@@ -50,7 +50,7 @@ func (s *searchService) SearchFullText(ctx context.Context, query, filter string
 	}
 
 	// Log search results
-	slog.Info("Full-text search completed",
+	logger.Info("Full-text search completed",
 		"query", query,
 		"filter", normalizedFilter,
 		"menu_items_found", len(result.MenuItems),
