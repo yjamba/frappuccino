@@ -2,12 +2,12 @@ package handler
 
 import (
 	"encoding/json"
-	"log/slog"
 	"net/http"
 	"strconv"
 
 	"frappuccino/internal/models"
 	"frappuccino/internal/service"
+	"frappuccino/pkg/logger"
 )
 
 type MenuHandler struct {
@@ -29,19 +29,22 @@ func (h *MenuHandler) CreateMenuItem(w http.ResponseWriter, r *http.Request) {
 		Attributes  map[string]any      `json:"attributes"`
 		Tags        []string            `json:"tags"`
 	}
+	logger.Info("CreateMenuItem called")
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		slog.Error("Failed to decode menu item JSON", "error", err)
+		logger.Error("Failed to decode menu item JSON", "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Invalid JSON format")
 		return
 	}
 
 	// Basic validation
 	if req.Name == "" {
+		logger.Warn("Validation failed: name empty")
 		writeErrorResponse(w, http.StatusBadRequest, "Menu item name is required")
 		return
 	}
 	if req.Price < 0 {
+		logger.Warn("Negative price", "price", req.Price)
 		writeErrorResponse(w, http.StatusBadRequest, "Price cannot be negative")
 		return
 	}
@@ -57,7 +60,7 @@ func (h *MenuHandler) CreateMenuItem(w http.ResponseWriter, r *http.Request) {
 		req.Tags,
 	)
 	if err != nil {
-		slog.Error("Failed to create menu item", "error", err)
+		logger.Error("Failed to create menu item", "error", err)
 		if isBusinessLogicError(err) {
 			writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		} else {
@@ -67,22 +70,23 @@ func (h *MenuHandler) CreateMenuItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSONResponse(w, http.StatusCreated, item)
-	slog.Info("Menu item created successfully", "item_id", item.ID)
+	logger.Info("Menu item created successfully", "item_id", item.ID)
 }
 
 // GET /menu/{id}
 func (h *MenuHandler) GetMenuItem(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
+	logger.Info("GetMenuItem called")
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		slog.Error("Invalid menu item ID", "id", idStr, "error", err)
+		logger.Error("Invalid menu item ID", "id", idStr, "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Invalid menu item ID")
 		return
 	}
 
 	item, err := h.menuService.GetMenuItem(r.Context(), id)
 	if err != nil {
-		slog.Error("Failed to get menu item", "item_id", id, "error", err)
+		logger.Error("Failed to get menu item", "item_id", id, "error", err)
 		if isNotFoundError(err) {
 			writeErrorResponse(w, http.StatusNotFound, "Menu item not found")
 		} else {
@@ -102,7 +106,7 @@ func (h *MenuHandler) GetMenuItem(w http.ResponseWriter, r *http.Request) {
 func (h *MenuHandler) GetMenuItems(w http.ResponseWriter, r *http.Request) {
 	items, err := h.menuService.GetMenuItems(r.Context())
 	if err != nil {
-		slog.Error("Failed to get menu items", "error", err)
+		logger.Error("Failed to get menu items", "error", err)
 		writeErrorResponse(w, http.StatusInternalServerError, "Failed to retrieve menu items")
 		return
 	}
@@ -113,9 +117,10 @@ func (h *MenuHandler) GetMenuItems(w http.ResponseWriter, r *http.Request) {
 // PUT /menu/{id}
 func (h *MenuHandler) UpdateMenuItem(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
+	logger.Info("UpdateMenuItem called")
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		slog.Error("Invalid menu item ID", "id", idStr, "error", err)
+		logger.Error("Invalid menu item ID", "id", idStr, "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Invalid menu item ID")
 		return
 	}
@@ -131,7 +136,7 @@ func (h *MenuHandler) UpdateMenuItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		slog.Error("Failed to decode menu item JSON", "error", err)
+		logger.Error("Failed to decode menu item JSON", "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Invalid JSON format")
 		return
 	}
@@ -157,7 +162,7 @@ func (h *MenuHandler) UpdateMenuItem(w http.ResponseWriter, r *http.Request) {
 		req.Tags,
 	)
 	if err != nil {
-		slog.Error("Failed to update menu item", "item_id", id, "error", err)
+		logger.Error("Failed to update menu item", "item_id", id, "error", err)
 		if isNotFoundError(err) {
 			writeErrorResponse(w, http.StatusNotFound, "Menu item not found")
 		} else if isBusinessLogicError(err) {
@@ -169,21 +174,22 @@ func (h *MenuHandler) UpdateMenuItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSONResponse(w, http.StatusOK, item)
-	slog.Info("Menu item updated successfully", "item_id", id)
+	logger.Info("Menu item updated successfully", "item_id", id)
 }
 
 // DELETE /menu/{id}
 func (h *MenuHandler) DeleteMenuItem(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
+	logger.Info("DeleteMenuItem called")
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		slog.Error("Invalid menu item ID", "id", idStr, "error", err)
+		logger.Error("Invalid menu item ID", "id", idStr, "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Invalid menu item ID")
 		return
 	}
 
 	if err := h.menuService.DeleteMenuItem(r.Context(), id); err != nil {
-		slog.Error("Failed to delete menu item", "item_id", id, "error", err)
+		logger.Error("Failed to delete menu item", "item_id", id, "error", err)
 		if isNotFoundError(err) {
 			writeErrorResponse(w, http.StatusNotFound, "Menu item not found")
 		} else if isBusinessLogicError(err) {
@@ -195,5 +201,5 @@ func (h *MenuHandler) DeleteMenuItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusNoContent)
-	slog.Info("Menu item deleted successfully", "item_id", id)
+	logger.Info("Menu item deleted successfully", "item_id", id)
 }
