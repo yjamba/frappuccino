@@ -26,7 +26,16 @@ func (h *InventoryHandler) CreateInventoryItem(w http.ResponseWriter, r *http.Re
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "invalid request body", http.StatusBadRequest)
+		writeErrorResponse(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	if req.Name == "" {
+		writeErrorResponse(w, http.StatusBadRequest, "name cannot be empty")
+		return
+	}
+	if req.Quantity < 0 {
+		writeErrorResponse(w, http.StatusBadRequest, "quantity must be >= 0")
 		return
 	}
 
@@ -37,25 +46,22 @@ func (h *InventoryHandler) CreateInventoryItem(w http.ResponseWriter, r *http.Re
 		req.Quantity,
 	)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(item)
+	writeJSONResponse(w, http.StatusCreated, item)
 }
 
 // GET /inventory
 func (h *InventoryHandler) GetInventoryItems(w http.ResponseWriter, r *http.Request) {
 	items, err := h.inventoryService.GetInventoryItems(r.Context())
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(items)
+	writeJSONResponse(w, http.StatusOK, items)
 }
 
 // GET /inventory/{id}
@@ -63,22 +69,21 @@ func (h *InventoryHandler) GetInventoryItem(w http.ResponseWriter, r *http.Reque
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "invalid id", http.StatusBadRequest)
+		writeErrorResponse(w, http.StatusBadRequest, "invalid id")
 		return
 	}
 
 	item, err := h.inventoryService.GetInventoryItem(r.Context(), id)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	if item == nil {
-		http.Error(w, "item not found", http.StatusNotFound)
+		writeErrorResponse(w, http.StatusNotFound, "item not found")
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(item)
+	writeJSONResponse(w, http.StatusOK, item)
 }
 
 // PUT /inventory/{id}
@@ -86,7 +91,7 @@ func (h *InventoryHandler) UpdateInventoryItem(w http.ResponseWriter, r *http.Re
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "invalid id", http.StatusBadRequest)
+		writeErrorResponse(w, http.StatusBadRequest, "invalid id")
 		return
 	}
 
@@ -97,7 +102,7 @@ func (h *InventoryHandler) UpdateInventoryItem(w http.ResponseWriter, r *http.Re
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "invalid request body", http.StatusBadRequest)
+		writeErrorResponse(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
 
@@ -109,12 +114,11 @@ func (h *InventoryHandler) UpdateInventoryItem(w http.ResponseWriter, r *http.Re
 		req.Quantity,
 	)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(item)
+	writeJSONResponse(w, http.StatusOK, item)
 }
 
 // DELETE /inventory/{id}
@@ -122,27 +126,26 @@ func (h *InventoryHandler) DeleteInventoryItem(w http.ResponseWriter, r *http.Re
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "invalid id", http.StatusBadRequest)
+		writeErrorResponse(w, http.StatusBadRequest, "invalid id")
 		return
 	}
 
 	if err := h.inventoryService.DeleteInventoryItem(r.Context(), id); err != nil {
-		http.Error(w, err.Error(), http.StatusNotFound)
+		writeErrorResponse(w, http.StatusNotFound, err.Error())
 		return
 	}
 
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// GET /inventory/leftovers
 func (h *InventoryHandler) GetLeftOvers(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	// query params
 	sortBy := r.URL.Query().Get("sortBy")
 	pageStr := r.URL.Query().Get("page")
 	pageSizeStr := r.URL.Query().Get("pageSize")
 
-	// defaults
 	page := 1
 	pageSize := 10
 
@@ -178,18 +181,15 @@ func (h *InventoryHandler) GetLeftOvers(w http.ResponseWriter, r *http.Request) 
 
 	logger.Debug("[GetLeftOvers] query params: sortBy=%s page=%d pageSize=%d", sortBy, page, pageSize)
 
-	// сервис возвращает уже готовую структуру с пагинацией
 	result, err := h.inventoryService.GetLeftOvers(ctx, sortBy, page, pageSize)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	// если Data nil — заменяем на пустой массив
 	if result.Data == nil {
 		result.Data = []models.LeftoverItem{}
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(result)
+	writeJSONResponse(w, http.StatusOK, result)
 }

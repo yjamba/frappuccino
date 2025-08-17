@@ -16,7 +16,7 @@ type InventoryRepository interface {
 	GetLeftOvers(ctx context.Context, sortBy string, page, pageSize int) ([]models.LeftoverItem, int, error)
 }
 
-// InventoryService — интерфейс сервисного слоя
+// InventoryService — интерфейс сервисного слоя	
 type InventoryService interface {
 	CreateInventoryItem(ctx context.Context, name string, unit models.UnitType, quantity float64) (*models.InventoryItem, error)
 	GetInventoryItems(ctx context.Context) ([]*models.InventoryItem, error)
