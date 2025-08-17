@@ -2,12 +2,12 @@ package handler
 
 import (
 	"context"
-	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
 
 	"frappuccino/internal/service"
+	"frappuccino/pkg/logger"
 )
 
 type ReportHandler struct {
@@ -30,13 +30,13 @@ func (h *ReportHandler) GetTotalSales(w http.ResponseWriter, r *http.Request) {
 
 	response, err := h.reportService.GetTotalSales(ctx)
 	if err != nil {
-		slog.Error("Failed to get total sales", "error", err)
+		logger.Error("Failed to get total sales", "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Failed to retrieve total sales")
 		return
 	}
 
 	writeJSONResponse(w, http.StatusOK, response)
-	slog.Info("Total sales retrieved successfully", "total_sales", response.TotalSales)
+	logger.Info("Total sales retrieved successfully", "total_sales", response.TotalSales)
 }
 
 // GetPopularItems handles GET /reports/popular-items
@@ -46,13 +46,13 @@ func (h *ReportHandler) GetPopularItems(w http.ResponseWriter, r *http.Request) 
 
 	response, err := h.reportService.GetPopularItems(ctx)
 	if err != nil {
-		slog.Error("Failed to get popular items", "error", err)
+		logger.Error("Failed to get popular items", "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Failed to retrieve popular items")
 		return
 	}
 
 	writeJSONResponse(w, http.StatusOK, response)
-	slog.Info("Popular items retrieved successfully", "count", len(*response))
+	logger.Info("Popular items retrieved successfully", "count", len(*response))
 }
 
 // GetOrderedItemsByPeriod handles GET /reports/orderedItemsByPeriod
@@ -73,13 +73,13 @@ func (h *ReportHandler) GetOrderedItemsByPeriod(w http.ResponseWriter, r *http.R
 
 	response, err := h.reportService.GetOrderedItemsByPeriod(ctx, period, month, year)
 	if err != nil {
-		slog.Error("Failed to get ordered items by period", "error", err, "period", period, "month", month, "year", year)
+		logger.Error("Failed to get ordered items by period", "error", err, "period", period, "month", month, "year", year)
 		writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
 	writeJSONResponse(w, http.StatusOK, response)
-	slog.Info("Ordered items by period retrieved successfully", "period", period, "month", month, "year", year)
+	logger.Info("Ordered items by period retrieved successfully", "period", period, "month", month, "year", year)
 }
 
 // SearchFullText handles GET /reports/search
@@ -124,11 +124,11 @@ func (h *ReportHandler) SearchFullText(w http.ResponseWriter, r *http.Request) {
 	// Perform search
 	result, err := h.searchService.SearchFullText(ctx, query, filter, minPrice, maxPrice)
 	if err != nil {
-		slog.Error("Failed to perform search", "error", err, "query", query, "filter", filter)
+		logger.Error("Failed to perform search", "error", err, "query", query, "filter", filter)
 		writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
 	writeJSONResponse(w, http.StatusOK, result)
-	slog.Info("Search completed successfully", "query", query, "filter", filter, "total_matches", result.TotalMatches)
+	logger.Info("Search completed successfully", "query", query, "filter", filter, "total_matches", result.TotalMatches)
 }

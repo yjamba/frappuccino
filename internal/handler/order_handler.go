@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"frappuccino/internal/models"
 	"frappuccino/internal/service"
+	"frappuccino/pkg/logger"
 	"frappuccino/pkg/validator"
-	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
@@ -30,21 +30,21 @@ func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 
 	var order models.Order
 	if err := json.NewDecoder(r.Body).Decode(&order); err != nil {
-		slog.Error("Failed to decode order JSON", "error", err)
+		logger.Error("Failed to decode order JSON", "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Invalid JSON format")
 		return
 	}
 
 	// Validate the order
 	if err := validator.ValidateOrder(order); err != nil {
-		slog.Error("Order validation failed", "error", err)
+		logger.Error("Order validation failed", "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
 	createdOrder, err := h.orderService.CreateOrder(ctx, order)
 	if err != nil {
-		slog.Error("Failed to create order", "error", err)
+		logger.Error("Failed to create order", "error", err)
 		// Check if it's a business logic error (e.g., insufficient inventory)
 		if isBusinessLogicError(err) {
 			writeErrorResponse(w, http.StatusBadRequest, err.Error())
@@ -55,7 +55,7 @@ func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSONResponse(w, http.StatusCreated, createdOrder)
-	slog.Info("Order created successfully", "order_id", createdOrder.ID)
+	logger.Info("Order created successfully", "order_id", createdOrder.ID)
 }
 
 // GetOrders handles GET /orders
@@ -65,7 +65,7 @@ func (h *OrderHandler) GetOrders(w http.ResponseWriter, r *http.Request) {
 
 	orders, err := h.orderService.GetAllOrders(ctx)
 	if err != nil {
-		slog.Error("Failed to get orders", "error", err)
+		logger.Error("Failed to get orders", "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Failed to retrieve orders")
 		return
 	}
@@ -81,14 +81,14 @@ func (h *OrderHandler) GetOrder(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		slog.Error("Invalid order ID", "id", idStr, "error", err)
+		logger.Error("Invalid order ID", "id", idStr, "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Invalid order ID")
 		return
 	}
 
 	order, err := h.orderService.GetOrderByID(ctx, id)
 	if err != nil {
-		slog.Error("Failed to get order", "order_id", id, "error", err)
+		logger.Error("Failed to get order", "order_id", id, "error", err)
 		// Check if it's a "not found" error
 		if isNotFoundError(err) {
 			writeErrorResponse(w, http.StatusNotFound, "Order not found")
@@ -109,14 +109,14 @@ func (h *OrderHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		slog.Error("Invalid order ID", "id", idStr, "error", err)
+		logger.Error("Invalid order ID", "id", idStr, "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Invalid order ID")
 		return
 	}
 
 	var order models.Order
 	if err := json.NewDecoder(r.Body).Decode(&order); err != nil {
-		slog.Error("Failed to decode order JSON", "error", err)
+		logger.Error("Failed to decode order JSON", "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Invalid JSON format")
 		return
 	}
@@ -126,14 +126,14 @@ func (h *OrderHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
 
 	// Validate the order
 	if err := validator.ValidateOrder(order); err != nil {
-		slog.Error("Order validation failed", "error", err)
+		logger.Error("Order validation failed", "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
 	err = h.orderService.UpdateOrder(ctx, order)
 	if err != nil {
-		slog.Error("Failed to update order", "order_id", id, "error", err)
+		logger.Error("Failed to update order", "order_id", id, "error", err)
 		if isNotFoundError(err) {
 			writeErrorResponse(w, http.StatusNotFound, "Order not found")
 		} else if isBusinessLogicError(err) {
@@ -145,7 +145,7 @@ func (h *OrderHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSONResponse(w, http.StatusOK, map[string]string{"message": "Order updated successfully"})
-	slog.Info("Order updated successfully", "order_id", id)
+	logger.Info("Order updated successfully", "order_id", id)
 }
 
 // DeleteOrder handles DELETE /orders/{id}
@@ -156,14 +156,14 @@ func (h *OrderHandler) DeleteOrder(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		slog.Error("Invalid order ID", "id", idStr, "error", err)
+		logger.Error("Invalid order ID", "id", idStr, "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Invalid order ID")
 		return
 	}
 
 	err = h.orderService.DeleteOrder(ctx, id)
 	if err != nil {
-		slog.Error("Failed to delete order", "order_id", id, "error", err)
+		logger.Error("Failed to delete order", "order_id", id, "error", err)
 		if isNotFoundError(err) {
 			writeErrorResponse(w, http.StatusNotFound, "Order not found")
 		} else {
@@ -173,7 +173,7 @@ func (h *OrderHandler) DeleteOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSONResponse(w, http.StatusOK, map[string]string{"message": "Order deleted successfully"})
-	slog.Info("Order deleted successfully", "order_id", id)
+	logger.Info("Order deleted successfully", "order_id", id)
 }
 
 // CloseOrder handles POST /orders/{id}/close
@@ -184,14 +184,14 @@ func (h *OrderHandler) CloseOrder(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		slog.Error("Invalid order ID", "id", idStr, "error", err)
+		logger.Error("Invalid order ID", "id", idStr, "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Invalid order ID")
 		return
 	}
 
 	err = h.orderService.CloseOrder(ctx, id)
 	if err != nil {
-		slog.Error("Failed to close order", "order_id", id, "error", err)
+		logger.Error("Failed to close order", "order_id", id, "error", err)
 		if isNotFoundError(err) {
 			writeErrorResponse(w, http.StatusNotFound, "Order not found")
 		} else if isBusinessLogicError(err) {
@@ -203,7 +203,7 @@ func (h *OrderHandler) CloseOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSONResponse(w, http.StatusOK, map[string]string{"message": "Order closed successfully"})
-	slog.Info("Order closed successfully", "order_id", id)
+	logger.Info("Order closed successfully", "order_id", id)
 }
 
 // Helper functions for HTTP responses
@@ -212,7 +212,7 @@ func writeJSONResponse(w http.ResponseWriter, statusCode int, data interface{}) 
 	w.WriteHeader(statusCode)
 
 	if err := json.NewEncoder(w).Encode(data); err != nil {
-		slog.Error("Failed to encode JSON response", "error", err)
+		logger.Error("Failed to encode JSON response", "error", err)
 	}
 }
 
@@ -226,7 +226,7 @@ func writeErrorResponse(w http.ResponseWriter, statusCode int, message string) {
 	}
 
 	if err := json.NewEncoder(w).Encode(errorResponse); err != nil {
-		slog.Error("Failed to encode error response", "error", err)
+		logger.Error("Failed to encode error response", "error", err)
 	}
 }
 

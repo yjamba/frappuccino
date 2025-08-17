@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"time"
 
 	"frappuccino/internal/models"
 	"frappuccino/internal/service"
+	"frappuccino/pkg/logger"
 )
 
 type BatchHandler struct {
@@ -34,14 +34,14 @@ func (h *BatchHandler) ProcessBatchOrders(w http.ResponseWriter, r *http.Request
 
 	var batchRequest models.BatchOrderRequest
 	if err := json.NewDecoder(r.Body).Decode(&batchRequest); err != nil {
-		slog.Error("Failed to decode batch order request", "error", err)
+		logger.Error("Failed to decode batch order request", "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, "Invalid JSON format")
 		return
 	}
 
 	// Validate the batch request
 	if err := h.validateBatchRequest(batchRequest); err != nil {
-		slog.Error("Batch order validation failed", "error", err)
+		logger.Error("Batch order validation failed", "error", err)
 		writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -49,13 +49,13 @@ func (h *BatchHandler) ProcessBatchOrders(w http.ResponseWriter, r *http.Request
 	// Process the batch orders
 	response, err := h.processBatchOrdersLogic(ctx, batchRequest.Orders)
 	if err != nil {
-		slog.Error("Failed to process batch orders", "error", err)
+		logger.Error("Failed to process batch orders", "error", err)
 		writeErrorResponse(w, http.StatusInternalServerError, "Failed to process batch orders")
 		return
 	}
 
 	writeJSONResponse(w, http.StatusOK, response)
-	slog.Info("Batch orders processed successfully",
+	logger.Info("Batch orders processed successfully",
 		"total_orders", response.Summary.TotalOrders,
 		"accepted", response.Summary.Accepted,
 		"rejected", response.Summary.Rejected,
@@ -82,13 +82,13 @@ func (h *BatchHandler) GetNumberOfOrderedItems(w http.ResponseWriter, r *http.Re
 
 	response, err := h.reportService.GetNumberOfOrderedItems(ctx, startDatePtr, endDatePtr)
 	if err != nil {
-		slog.Error("Failed to get number of ordered items", "error", err, "startDate", startDate, "endDate", endDate)
+		logger.Error("Failed to get number of ordered items", "error", err, "startDate", startDate, "endDate", endDate)
 		writeErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
 	writeJSONResponse(w, http.StatusOK, response)
-	slog.Info("Number of ordered items retrieved successfully", "startDate", startDate, "endDate", endDate, "items_count", len(response))
+	logger.Info("Number of ordered items retrieved successfully", "startDate", startDate, "endDate", endDate, "items_count", len(response))
 }
 
 // validateBatchRequest validates the batch order request
