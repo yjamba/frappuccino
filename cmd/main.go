@@ -3,7 +3,6 @@ package main
 import (
 	"flag"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"os"
 
@@ -37,7 +36,7 @@ func main() {
 
 	// Initialize logger
 	logger.Init()
-	slog.Info("Starting Frappuccino Coffee Shop Management System")
+	logger.Info("Starting Frappuccino Coffee Shop Management System")
 
 	// Load database configuration from environment
 	dbConfig := db.LoadConfigFromEnv()
@@ -45,14 +44,14 @@ func main() {
 	// Create database connection
 	database, err := db.NewConnection(dbConfig)
 	if err != nil {
-		slog.Error("Failed to connect to database", "error", err)
+		logger.Error("Failed to connect to database", "error", err)
 		os.Exit(1)
 	}
 	defer database.Close()
 
 	// Test database connection
 	if err := database.HealthCheck(); err != nil {
-		slog.Error("Database health check failed", "error", err)
+		logger.Error("Database health check failed", "error", err)
 		os.Exit(1)
 	}
 
@@ -89,13 +88,13 @@ func main() {
 		Handler: mux,
 	}
 
-	slog.Info("Server starting", "address", serverAddr)
+	logger.Info("Server starting", "address", serverAddr)
 
 	// Start server - this blocks until the server exits
 	if err := server.ListenAndServe(); err != nil {
-		slog.Error("Server error", "error", err)
+		logger.Error("Server error", "error", err)
 		os.Exit(1)
 	}
 
-	slog.Info("Server exited")
+	logger.Info("Server exited")
 }
